@@ -14,6 +14,11 @@ small{color:#536762}p{margin:9px 0}
 #grid button{text-align:left}strong{display:block;font-size:20px}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:right;font-size:14px}td,th{padding:7px 9px;border-bottom:1px solid #e2e7e3;white-space:nowrap}th:first-child,td:first-child{text-align:left}
 .out{background:#fff2df}#trace{border-left:4px solid #00705e;background:#edf7f3;padding:12px}
+#burden{border-top:4px solid #006958}
+#balance{font-weight:650}
+#where{padding:10px 12px;background:#fff2df;border-left:4px solid #b24f0b}
+#where:focus{outline:2px solid #006958;outline-offset:3px}
+#burden button[hidden]{display:none}#burden button{max-width:100%;white-space:normal}
 </style>
 <a href="./index.html">← QueueCast · Hourly comparison</a>
 <h1>When does the queue reset?</h1>
@@ -27,8 +32,16 @@ small{color:#536762}p{margin:9px 0}
 <div class="scroll" tabindex="0" aria-label="Quarter totals"><table><thead><tr><th>Roster</th><th>Arrivals</th><th>Served here</th><th>Handed off</th><th>Peak pending*</th></tr></thead><tbody id="totals"></tbody></table></div>
 <small>*Largest queue at the end of an hour before any handoff. It is a count of requests, not a waiting time.</small>
 </section>
+<section id="burden">
+<h2>How much work stays in the queue?</h2>
+<p>Count requests left after service and any handoff at each hour’s end. A request still here at three checks counts three times. These totals measure repeated backlog, not unique requests or minutes waited.</p>
+<div id="balance" role="status"></div>
+<p id="sums"></p>
+<div class="flex"><button id="high">Largest increase in backlog</button><button id="low">Largest decrease in backlog</button></div>
+</section>
 <section>
 <h2>Follow one queue</h2>
+<p id="where" tabindex="-1" aria-live="polite"></p>
 <div class="flex"><label>Roster<select id="plan"><option value="1">Scenario</option><option value="0">Median</option></select></label><label>Date<select id="day"></select></label><label>Hour<select id="hour"></select></label></div>
 <p id="trace" aria-live="polite"></p>
 <details><summary>Show all 24 hours</summary>
@@ -199,6 +212,25 @@ function compute(){
  paint();
 }
 function comparison(delta){return delta===0?'Same count':num(Math.abs(delta))+(delta>0?' fewer':' more')}
+function burden(m,s){
+ const [a,b]=[m,s].map(r=>r.rows.reduce((n,row)=>n+row[5],0));
+ const diff=s.rows.map((row,i)=>row[5]-m.rows[i][5]);
+ const opposed=(s.out-m.out)*(b-a)<0;
+ get('balance').textContent=choice===0?'Hourly handoffs empty both queues at every check.':(opposed?'The two measures favor different rosters. ':'')+(a===b?'Both have the same backlog sum.':'The scenario roster has '+comparison(a-b)+' requests summed over the hourly checks.');
+ get('sums').textContent='Median '+num(a)+' · Scenario '+num(b)+' · '+num(diff.length)+' checks per roster';
+ for(const [id,amount] of [['high',Math.max(...diff)],['low',Math.min(...diff)]]){
+  const button=get(id);
+  button.hidden=id==='high'?amount<=0:amount>=0;
+  button.onclick=()=>{
+   const i=diff.indexOf(amount);
+   get('day').value=Math.floor(i/24);
+   get('hour').value=i%24;
+   get('plan').value=1;
+   inspect();
+   get('where').focus();
+  };
+ }
+}
 function paint(){
  results.forEach(([m,s],i)=>{
   const b=cards.children[i];
@@ -206,12 +238,15 @@ function paint(){
   b.setAttribute('aria-pressed',String(i===choice));
  });
  const [m,s]=results[choice];
+ burden(m,s);
  get('summary').innerHTML='<p>'+names[choice]+' · '+(m.out===s.out?'Both rosters hand off the same number.':'The scenario roster hands off '+comparison(m.out-s.out)+' requests.')+'</p>';
  get('totals').innerHTML=[m,s].map((r,j)=>'<tr><th>'+(j?'Scenario':'Median')+'</th>'+[r.incoming,r.served,r.out,r.peak].map(v=>'<td>'+num(v)+'</td>').join('')+'</tr>').join('');
  inspect();
 }
 function inspect(){
  const start=24*Number(get('day').value),h=+get('hour').value;
+ const [med,scenario]=results[choice].map(r=>r.rows[start+h][5]);
+ get('where').textContent=get('day').selectedOptions[0].text+' · '+h+':00 bin · Closing backlog after any handoff · Median '+num(med)+' · Scenario '+num(scenario)+' · '+comparison(med-scenario);
  const day=results[choice][+get('plan').value].rows.slice(start,start+24);
  const [opening,y,cap,served,handed,closing]=day[h];
  get('trace').textContent=num(opening)+' waiting + '+num(y)+' arrivals − '+num(served)+' served (capacity '+num(cap)+') − '+num(handed)+' handed off = '+num(closing)+' carried forward.';
