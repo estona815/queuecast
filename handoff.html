@@ -19,6 +19,11 @@ small{color:#536762}p{margin:9px 0}
 #where{padding:10px 12px;background:#fff2df;border-left:4px solid #b24f0b}
 #where:focus{outline:2px solid #006958;outline-offset:3px}
 #burden button[hidden]{display:none}#burden button{max-width:100%;white-space:normal}
+#alerts{border-top:4px solid #ab541d}
+#frequency{font-weight:650}
+#alerts button[hidden]{display:none}
+#alerts button{white-space:normal}
+
 </style>
 <a href="./index.html">← QueueCast · Hourly comparison</a>
 <h1>When does the queue reset?</h1>
@@ -31,6 +36,14 @@ small{color:#536762}p{margin:9px 0}
 <div id="summary" role="status"></div>
 <div class="scroll" tabindex="0" aria-label="Quarter totals"><table><thead><tr><th>Roster</th><th>Arrivals</th><th>Served here</th><th>Handed off</th><th>Peak pending*</th></tr></thead><tbody id="totals"></tbody></table></div>
 <small>*Largest queue at the end of an hour before any handoff. It is a count of requests, not a waiting time.</small>
+</section>
+<section id="alerts">
+<h2>Would the next team get more large batches?</h2>
+<p>Flag each scheduled handoff strictly above a hypothetical review threshold. This check does not delay or reject requests. Pick a threshold per batch, not per hour.</p>
+<div class="flex"><label>Requests per batch<select id="limit"></select></label><button id="example">Reset to NYC Q4 · Hourly at 100</button></div>
+<div role="status"><p id="frequency"></p><p id="surplus"></p></div>
+<div class="flex"><button id="added">First new flag</button><button id="removed">First avoided flag</button></div>
+
 </section>
 <section id="burden">
 <h2>How much work stays in the queue?</h2>
@@ -231,6 +244,29 @@ function burden(m,s){
   };
  }
 }
+function alerts(m,s){
+ const limit=Number(get('limit').value);
+ const batches=results[choice][0].rows.length/horizons[choice];
+ const [a,b]=[m,s].map(t=>t.rows.map(row=>row[4]));
+ const [ma,sa]=[a,b].map(v=>v.filter(x=>x>limit).length);
+ const [me,se]=[a,b].map(v=>v.reduce((sum,x)=>sum+Math.max(0,x-limit),0));
+ const added=[],removed=[];
+ a.forEach((x,i)=>{
+  if(x<=limit && b[i]>limit)added.push(i);
+  if(x>limit && b[i]<=limit)removed.push(i);
+ });
+ get('frequency').textContent=names[choice]+' · Above '+num(limit)+' at '+num(ma)+' of '+num(batches)+' checks for Median and '+num(sa)+' for Scenario. '+num(added.length)+' new flags, '+num(removed.length)+' avoided.';
+ get('surplus').textContent='Sum of requests above the threshold · Median '+num(me)+' · Scenario '+num(se)+'. Each flagged batch contributes only its excess.';
+ for(const [id,indices,j] of [['added',added,1],['removed',removed,0]]){
+  const button=get(id);
+  button.hidden=!indices.length;
+  button.onclick=()=>{
+   const i=indices[0];
+   get('day').value=Math.floor(i/24);get('hour').value=i%24;get('plan').value=j;
+   inspect();get('where').focus();
+  };
+ }
+}
 function paint(){
  results.forEach(([m,s],i)=>{
   const b=cards.children[i];
@@ -238,7 +274,7 @@ function paint(){
   b.setAttribute('aria-pressed',String(i===choice));
  });
  const [m,s]=results[choice];
- burden(m,s);
+ burden(m,s);alerts(m,s);
  get('summary').innerHTML='<p>'+names[choice]+' · '+(m.out===s.out?'Both rosters hand off the same number.':'The scenario roster hands off '+comparison(m.out-s.out)+' requests.')+'</p>';
  get('totals').innerHTML=[m,s].map((r,j)=>'<tr><th>'+(j?'Scenario':'Median')+'</th>'+[r.incoming,r.served,r.out,r.peak].map(v=>'<td>'+num(v)+'</td>').join('')+'</tr>').join('');
  inspect();
@@ -247,6 +283,10 @@ function inspect(){
  const start=24*Number(get('day').value),h=+get('hour').value;
  const [med,scenario]=results[choice].map(r=>r.rows[start+h][5]);
  get('where').textContent=get('day').selectedOptions[0].text+' · '+h+':00 bin · Closing backlog after any handoff · Median '+num(med)+' · Scenario '+num(scenario)+' · '+comparison(med-scenario);
+ const [a,b]=results[choice].map(t=>t.rows[start+h][4]);
+ const limit=Number(get('limit').value);
+ const mark=x=>num(x)+(x>limit?' (flagged)':' (within threshold)');
+ get('where').textContent+=(start+h+1)%horizons[choice]===0?' Handoff at the end of this bin · Median '+mark(a)+' · Scenario '+mark(b)+' · Threshold '+num(limit)+'.':' No handoff scheduled in this bin.';
  const day=results[choice][+get('plan').value].rows.slice(start,start+24);
  const [opening,y,cap,served,handed,closing]=day[h];
  get('trace').textContent=num(opening)+' waiting + '+num(y)+' arrivals − '+num(served)+' served (capacity '+num(cap)+') − '+num(handed)+' handed off = '+num(closing)+' carried forward.';
@@ -258,6 +298,9 @@ names.forEach((name,i)=>{const b=document.createElement('button');b.onclick=()=>
 get('city').onchange=()=>setup();
 get('people').onchange=compute;
 for(const id of ['hour','day','plan'])get(id).onchange=inspect;
-get('reset').onclick=()=>{choice=2;get('city').value=0;get('plan').value=1;get('hour').value=23;setup()};
+get('limit').replaceChildren(...[0,50,100,200,250,500,1000,5000,10000].map(n=>new Option(num(n),n)));
+get('limit').onchange=paint;
+get('example').onclick=()=>{get('reset').click();choice=0;paint()};
+get('reset').onclick=()=>{get('limit').value=100;choice=2;get('city').value=0;get('plan').value=1;get('hour').value=23;setup()};
 get('reset').click();
 </script></html>
