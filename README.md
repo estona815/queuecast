@@ -8,6 +8,10 @@
 
 A city can improve its quarterly staffing score while leaving more requests uncovered on a particular day. In the default New York replay, the scenario plan cuts modeled excess by 1,644 requests over the quarter. On December 19 it increases excess from 754 to 838. QueueCast opens on that day so a planner can see exactly which shifts lost coverage.
 
+### Check the math
+
+At 210 staff, select New York Q4 and **Largest increase**. On December 19, the midnight and 04:00 shifts have 24 and 72 fewer requests above capacity. The other shifts have 108, 36, 24 and 12 more. The net is 180 − 96 = 84 more. Open **Check the math** to trace each hour against both capacities. Each hour starts fresh. These are modeled differences, not observed staffing outcomes. The preview image predates the hourly table.
+
 ## A fair comparison
 
 QueueCast is an offline capacity simulator for municipal 311 intake. Both plans use the same headcount and the six most recent matching weekdays. One plan estimates typical demand using the median for each hour. The other tests each additional staff assignment against all six historical days, choosing the shift where it covers the most additional requests. Neither plan sees the day being evaluated.

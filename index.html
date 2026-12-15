@@ -2,8 +2,19 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QueueCast | 311 capacity lab</title>
 <style>
-*{box-sizing:border-box}body{background:#f7f6f2;color:#1f282a;font:16px/1.45 system-ui;margin:0}main{max-width:1140px;margin:auto;padding:24px 4%}header,section,.tools,.line{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #cecfc8;padding-bottom:14px}header b{font-size:23px;letter-spacing:-1.2px}i{color:#d84b14;font-style:normal}small,label,footer{color:#566164;font-size:13px}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.045em;line-height:1.12;margin:28px 0 10px}h2{font-size:18px;letter-spacing:-.4px;margin:0}p{margin:6px 0 18px;color:#4e5a5b}select,button{font:600 14px system-ui;border-radius:9px;padding:9px 11px;border:1px solid #cdcdc8;color:#202828;background:white;cursor:pointer}select{max-width:100%;margin-left:6px}button[aria-pressed=true]{background:#233032;color:white;border-color:#233032}.card{padding:20px;background:white;border:1px solid #e0e0da;border-radius:16px;margin:16px 0}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.metrics div{display:grid}.metrics b{font-size:clamp(24px,3vw,34px);letter-spacing:-1px}.metrics div+div{border-left:1px solid #e6e4de;padding-left:24px}#change{color:#007664}#change.bad{color:#c44516}#summary{margin:12px 0 0;font-size:14px}#strip{display:grid;grid-template-columns:repeat(92,minmax(0,1fr));gap:2px;height:90px;margin:16px 0 5px}#strip button{align-self:center;position:relative;border:0;border-radius:0;padding:0;background:#f9f8f4;height:100%}#strip button:focus,#strip button:hover,#strip .selected{outline:2px solid #222;z-index:1}#strip span{position:absolute;left:0;width:100%;min-height:1px}.tools{justify-content:flex-start}#day{margin-top:16px}.line{gap:8px}#shifts{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:12px 0}#shifts div{background:#f6f6f2;border-radius:10px;padding:10px;display:grid;gap:4px}#shifts b{font-size:19px}a{color:#00695c}footer{margin:14px 0 30px}#shifts small{white-space:nowrap}#daily{margin:0;font-size:14px}
+*{box-sizing:border-box}body{background:#f7f6f2;color:#1f282a;font:16px/1.45 system-ui;margin:0}main{max-width:1140px;margin:auto;padding:24px 4%}header,section,.tools,.line{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #cecfc8;padding-bottom:14px}header b{font-size:23px;letter-spacing:-1.2px}i{color:#d84b14;font-style:normal}small,label,footer{color:#566164;font-size:13px}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.045em;line-height:1.12;margin:28px 0 10px}h2{font-size:18px;letter-spacing:-.4px;margin:0}p{margin:6px 0 18px;color:#4e5a5b}select,button{font:600 14px system-ui;border-radius:9px;padding:9px 11px;border:1px solid #cdcdc8;color:#202828;background:white;cursor:pointer}select{max-width:100%;margin-left:6px}button:not(#strip button)[aria-pressed=true]{background:#233032;color:white;border-color:#233032}.card{padding:20px;background:white;border:1px solid #e0e0da;border-radius:16px;margin:16px 0}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.metrics div{display:grid}.metrics b{font-size:clamp(24px,3vw,34px);letter-spacing:-1px}.metrics div+div{border-left:1px solid #e6e4de;padding-left:24px}#change{color:#007664}#change.bad{color:#c44516}#summary{margin:12px 0 0;font-size:14px}#strip{display:grid;grid-template-columns:repeat(92,minmax(0,1fr));gap:2px;height:90px;margin:16px 0 5px}#strip button{align-self:center;position:relative;border:0;border-radius:0;padding:0;background:#f9f8f4;height:100%}#strip button:focus,#strip button:hover,#strip .selected{outline:2px solid #222;z-index:1}#strip span{position:absolute;left:0;width:100%;min-height:1px}.tools{justify-content:flex-start}#day{margin-top:16px}.line{gap:8px}#shifts{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:12px 0}#shifts div{background:#f6f6f2;border-radius:10px;padding:10px;display:grid;gap:4px}#shifts b{font-size:19px}a{color:#00695c}footer{margin:14px 0 30px}#shifts small{white-space:nowrap}#daily{margin:0;font-size:14px}
 @media(max-width:740px){.metrics{grid-template-columns:1fr;gap:10px}.metrics div,.metrics div+div{display:flex;align-items:center;justify-content:space-between;border:0;padding:0}.card{padding:14px}#shifts{grid-template-columns:repeat(3,1fr)}#strip{gap:1px}select{margin:4px 0;display:block}#strip button{min-width:0}.tools{gap:8px}button{font-size:13px}#shifts div{padding:6px}}
+#shifts .effect{font-size:13px;font-weight:650}
+.less{color:#006853}.more{color:#aa380c}
+#ledger{border-top:1px solid #dedfd9;margin-top:14px;padding-top:12px;font-variant-numeric:tabular-nums}
+#ledger summary{cursor:pointer;color:#124f49;font-size:15px;font-weight:650}
+#ledger p{font-size:14px;margin:10px 0}
+#ledger table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}
+#ledger th,#ledger td{padding:6px;border-bottom:1px solid #e8ebe6}
+#ledger th:first-child{text-align:left}
+#ledger tbody tr:first-child{background:#f4f5f1}
+#ledger tfoot{font-weight:bold}
+@media(max-width:500px){#shifts b{font-size:15px}#shifts .effect{font-size:12px}#ledger table{font-size:12px}#ledger td,#ledger th{padding:5px 2px}}
 </style>
 <main>
 <header><b><i>▂▅▇</i> QueueCast</b><small>311 SERVICE PLANNING　 /　 OFFLINE LAB</small></header>
@@ -15,7 +26,12 @@
 <section><h2>Daily change in excess requests</h2><small><span style="color:#007664">▲ Fewer</span>　<i>▼ More</i>　·　select a day</small></section>
 <div id="strip"></div><div class="line"><small id="first"></small><small id="scale"></small><small id="last"></small></div>
 <div class="line" id="day"><label>Inspect <select id="date"></select></label><button id="worst">Largest increase</button><button id="best">Largest decrease</button></div>
-<div id="shifts"></div><p id="daily"></p>
+<div id="shifts"></div><p id="daily" aria-live="polite"></p>
+<details id="ledger">
+<summary id="net"></summary>
+<p>Each hour, subtract capacity from incoming requests and count only the excess above zero. Each staff member adds 12 requests of hourly capacity. Read each pair as median → scenario. Unused capacity expires each hour.</p>
+<table><caption id="period"></caption><thead><tr><th scope="col">Hour</th><th scope="col">Requests</th><th scope="col">Capacity</th><th scope="col">Excess</th></tr></thead><tfoot id="totals"></tfoot></table>
+</details>
 </div>
 <footer><b>Reading the simulation.</b> Each person works one four-hour shift at an assumed 12 requests per hour. Each block has at least one person. The median plan uses hourly medians from six matching weekdays. The scenario plan minimizes total excess across those six days. Neither sees the target day. Unused capacity and overflow do not carry forward. These are modeled counts, not observed queues, waiting times or savings.<br><br>
 Hourly aggregates from <a href="https://data.cityofnewyork.us/d/erm2-nwe9">NYC Open Data</a> and <a href="https://data.cityofchicago.org/d/v6vf-nfxy">Chicago Data Portal</a>. Local wall-clock hours. Repeated autumn hours share a bin. Built with OpenAI Codex. No affiliation with either city.</footer>
@@ -150,9 +166,24 @@ function inspect(i){
  $('date').value=i
  const r=rows[i],idx=i+42
  const a=allocate(predict(data,idx).forecast,staff,12),b=decide(scenarios(data,idx),staff,12)
- $('shifts').innerHTML=a.map((v,k)=>'<div><small>'+String(4*k).padStart(2,'0')+':00</small><b>'+v+' → '+b[k]+'</b></div>').join('')
- $('daily').textContent='Staff per shift, median → scenario. Excess on '+r.date+': '+fmt(r.forecast.loss)+' → '+fmt(r.scenarioLoss)+' requests.'
- Array.from($('strip').children).forEach((e,j)=>e.classList.toggle('selected',j===i))
+ const volume=data.values[idx],left=excess(volume,a,12),right=excess(volume,b,12)
+ const effects=blocks.map(k=>sum(sliceShift(right,k))-sum(sliceShift(left,k)))
+ const hour=h=>String(h).padStart(2,'0')+':00'
+ const diff=n=>n===0?'No change':fmt(Math.abs(n))+(n>0?' more':' fewer')
+ const pair=(x,y)=>fmt(x)+' → '+fmt(y)
+ $('shifts').innerHTML=effects.map((n,k)=>'<div><small>'+hour(4*k)+'</small><b>'+pair(a[k],b[k])+'</b><span class="effect '+(n>0?'more':n<0?'less':'')+'">'+diff(n)+'</span></div>').join('')
+ $('daily').textContent='Staff and change in excess by shift, median → scenario. Excess on '+r.date+': '+pair(r.forecast.loss,r.scenarioLoss)+' requests.'
+ const added=sum(effects.filter(x=>x>0)),avoided=-sum(effects.filter(x=>x<0))
+ $('net').textContent='Check the math · '+fmt(added)+' more − '+fmt(avoided)+' fewer · '+(added===avoided?'no net change':diff(added-avoided)+' overall')
+ $('period').textContent=data.name+' · '+r.date+' · '+staff+' staff'
+ const table=$('ledger').querySelector('table')
+ for(const body of Array.from(table.tBodies))body.remove()
+ for(const k of blocks){
+  const body=table.createTBody()
+  body.innerHTML=hours.slice(k*4,k*4+4).map(h=>'<tr><th scope="row">'+hour(h)+'</th><td>'+fmt(volume[h])+'</td><td>'+pair(a[k]*12,b[k]*12)+'</td><td>'+pair(left[h],right[h])+'</td></tr>').join('')
+ }
+ $('totals').innerHTML='<tr><th scope="row">Day</th><td>'+fmt(sum(volume))+'</td><td>Same total</td><td>'+pair(sum(left),sum(right))+'</td></tr>'
+ Array.from($('strip').children).forEach((e,j)=>e.setAttribute('aria-pressed',String(e.classList.toggle('selected',j===i))))
 }
 function render(){
  staff=Number($('staff').value)
