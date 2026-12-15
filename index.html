@@ -15,6 +15,15 @@
 #ledger tbody tr:first-child{background:#f4f5f1}
 #ledger tfoot{font-weight:bold}
 @media(max-width:500px){#shifts b{font-size:15px}#shifts .effect{font-size:12px}#ledger table{font-size:12px}#ledger td,#ledger th{padding:5px 2px}}
+#history{border-top:1px solid #dedfd9;padding-top:13px;margin-top:14px}
+#history summary{cursor:pointer;font-weight:650;color:#124f49}
+#history p{font-size:15px}
+#history .scores{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#history .scores>div{padding:14px;background:#f2f6f4;border-radius:10px}
+#history .scores strong{display:block;font-size:22px}
+#history .pastRow{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:4px;padding:8px 0;border-bottom:1px solid #e3e4df;font-size:14px;font-variant-numeric:tabular-nums}
+#history .pastRow span:last-child{text-align:right}
+@media(max-width:520px){#history .pastRow{grid-template-columns:1fr 1fr}#history .pastRow span:nth-child(2){grid-row:2;grid-column:1/3}#history .pastRow span:last-child{grid-row:1;grid-column:2}}
 </style>
 <main>
 <header><b><i>▂▅▇</i> QueueCast</b><small>311 SERVICE PLANNING　 /　 OFFLINE LAB</small></header>
@@ -31,6 +40,16 @@
 <summary id="net"></summary>
 <p>Each hour, subtract capacity from incoming requests and count only the excess above zero. Each staff member adds 12 requests of hourly capacity. Read each pair as median → scenario. Unused capacity expires each hour.</p>
 <table><caption id="period"></caption><thead><tr><th scope="col">Hour</th><th scope="col">Requests</th><th scope="col">Capacity</th><th scope="col">Excess</th></tr></thead><tfoot id="totals"></tfoot></table>
+</details>
+<details id="history">
+<summary>Did the past predict this day?</summary>
+<p id="historyTitle"></p>
+<div class="scores"><div>Six earlier days combined<strong id="pastScore"></strong><span id="pastPair"></span></div>
+<div>Selected day alone<strong id="nowScore"></strong><span id="nowPair"></span></div></div>
+<p id="lesson"></p>
+<p>Excess requests, median → scenario. Each row replays the selected day’s two rosters against one earlier day. These are the six matching weekdays used to build those rosters. Compare the direction of the changes, since the periods have different lengths.</p>
+<div id="earlier"></div>
+<p id="quarter"></p>
 </details>
 </div>
 <footer><b>Reading the simulation.</b> Each person works one four-hour shift at an assumed 12 requests per hour. Each block has at least one person. The median plan uses hourly medians from six matching weekdays. The scenario plan minimizes total excess across those six days. Neither sees the target day. Unused capacity and overflow do not carry forward. These are modeled counts, not observed queues, waiting times or savings.<br><br>
@@ -176,6 +195,22 @@ function inspect(i){
  const added=sum(effects.filter(x=>x>0)),avoided=-sum(effects.filter(x=>x<0))
  $('net').textContent='Check the math · '+fmt(added)+' more − '+fmt(avoided)+' fewer · '+(added===avoided?'no net change':diff(added-avoided)+' overall')
  $('period').textContent=data.name+' · '+r.date+' · '+staff+' staff'
+ const replay=scenarios(data,idx).map((v,j)=>({
+  day:data.dates[idx-7*(j+1)],m:sum(excess(v,a,12)),s:sum(excess(v,b,12))
+ })).reverse()
+ const mp=sum(replay.map(x=>x.m)),sp=sum(replay.map(x=>x.s))
+ const mt=sum(left),st=sum(right)
+ $('historyTitle').textContent=data.name+' · '+staff+' staff · rosters for '+r.date
+ for(const [id,m,s] of [['past',mp,sp],['now',mt,st]]){
+  $(id+'Score').textContent=diff(s-m)
+  $(id+'Score').className=s>m?'more':s<m?'less':''
+  $(id+'Pair').textContent=pair(m,s)
+ }
+ $('lesson').textContent=sp===mp?'The plans tie across the six earlier days. That tie alone cannot tell us how the next day will go.':
+  st>mt?'The scenario plan fits the earlier days better in total, yet leaves more above capacity on the selected day.':
+  st===mt?'The earlier advantage disappears on the selected day. Both plans leave the same total above capacity.':
+  'The scenario plan leaves fewer above capacity in both comparisons. The earlier advantage alone cannot guarantee this.'
+ $('earlier').innerHTML=replay.map(v=>'<div class="pastRow"><time>'+v.day+'</time><span>'+pair(v.m,v.s)+'</span><span class="'+(v.s>v.m?'more':v.s<v.m?'less':'')+'">'+diff(v.s-v.m)+'</span></div>').join('')
  const table=$('ledger').querySelector('table')
  for(const body of Array.from(table.tBodies))body.remove()
  for(const k of blocks){
@@ -196,6 +231,8 @@ function render(){
  const delta=rows.map(r=>r.forecast.loss-r.scenarioLoss),max=Math.max(...delta.map(Math.abs),1)
  const good=delta.filter(x=>x>0).length,bad=delta.filter(x=>x<0).length
  $('summary').textContent=fmt(stats.total)+' requests  ·  Scenario plan improved '+good+' days, tied '+(92-good-bad)+' and worsened '+bad+'.'
+ const gained=sum(delta.filter(n=>n>0)),lost=-sum(delta.filter(n=>n<0))
+ $('quarter').textContent='Across the quarter, the scenario plan avoids '+fmt(gained)+' excess requests on '+good+' better days and adds '+fmt(lost)+' on '+bad+' worse days. Net change: '+$('change').textContent+'. Each day uses its own six prior weekdays.'
  $('first').textContent=rows[0].date;$('last').textContent=rows.at(-1).date;$('scale').textContent='±'+max+' requests'
  $('date').replaceChildren();$('strip').replaceChildren()
  rows.forEach((r,i)=>{
