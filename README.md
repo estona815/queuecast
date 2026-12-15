@@ -42,3 +42,17 @@ Run `node verify.mjs` with Node.js 24 from the extracted directory. It reads the
 ## Data provenance
 
 [New York City 311 Service Requests](https://data.cityofnewyork.us/d/erm2-nwe9) and [City of Chicago 311 Service Requests](https://data.cityofchicago.org/d/v6vf-nfxy). Each sample includes 42 days of history before the quarter. Requests are grouped by creation date and hour in local wall time. Repeated hours are combined. Evaluation excludes the initial history. Historical portal corrections can change totals. This is an independent educational simulation with no affiliation with either city.
+
+## Does a later data release change the result?
+
+The demo retains its original counts. On December 15, 2026 UTC, seven of 11,856 unique city-hours differed by one request each from the portal aggregates. All seven were in New York. The four evaluation quarters contained 3,444,735 requests on recheck, up three. The comparison includes 42 days of history per quarter. The overlapping 42 days in the two New York 2025 samples are checked once against the portal.
+
+**One request can move an entire shift assignment.** In the 240-person New York Q3 2026 simulation, the July 15 noon count changed from 650 to 649. On August 19 the rounded noon forecast dropped from 658 to 657. The median allocation moved one person from the noon shift to the 16:00 shift. Its modeled excess fell from 427 to 397 that day. The scenario plan's advantage for the quarter fell from 426 to 396. Both snapshots favor that plan in 11 of 12 comparisons. These are modeled differences under fixed assumptions. Neither city's actual staffing or wait times were measured.
+
+From the extracted folder, run the following checks. The app needs no network connection.
+
+- `node revisions.mjs` replays all twelve comparisons offline with the seven differences applied to a copy. The last lines show the affected day, shift allocations from midnight and 24 hourly forecasts.
+- `python3 -B audit.py` checks the overlapping periods and computes the December 19 example from frozen counts and the two fixed 210-person rosters. The 10,173 requests are recorded counts. The 754 and 838 above capacity are simulated.
+- `python3 -B audit.py --spot` checks those 24 hours against NYC Open Data. `--live` compares the complete history and evaluation data with both portals. These optional checks use curl, request only hourly aggregates and can take several minutes. A difference returns a nonzero exit code and prints sample discrepancies. Missing groups stop the comparison. Portal values can change again.
+
+OpenAI Codex prepared this supplementary data check and replay.
