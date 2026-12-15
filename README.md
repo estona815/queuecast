@@ -39,6 +39,33 @@ Run `node verify.mjs` with Node.js 24 from the extracted directory. It reads the
 | Chicago Q3 2025 | 552,301 | 50, 60, 70 |
 | New York Q3 2025 | 922,813 | 180, 210, 240 |
 
+## When the ranking reverses
+
+[Replay a queue](https://estona815.github.io/queuecast/handoff.html) or open handoff.html offline. Run `node matrix.mjs` to reproduce this table or add `--json` for both raw counts. We freeze each roster and transfer unfinished work to another team at the indicated intervals, starting at midnight. Positive numbers mean the scenario roster hands off fewer requests. Negative numbers favour the median roster.
+
+The scenario roster has fewer handoffs in 11 of 12 hourly comparisons, 10 at four hours and 7 at midnight. Several rows use the same arrivals. These counts describe the sample and cannot predict the chance of success.
+
+| Sample | Staff | Hourly | 4 hours | Midnight | Quarter end | Median risk | Scenario risk |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| New York · 2025 Q4 | 180 | +55 | -3 | -172 | 0 | 55 | 172 |
+| New York · 2025 Q4 | 210 | +1,644 | +1,854 | -452 | +96 | 1854 | 452 |
+| New York · 2025 Q4 | 240 | +1,287 | +1,971 | +2,174 | 0 | 2174 | 0 |
+| New York · 2026 Q3 | 180 | +668 | +352 | -81 | 0 | 668 | 81 |
+| New York · 2026 Q3 | 210 | +388 | +1,210 | +134 | 0 | 1210 | 0 |
+| New York · 2026 Q3 | 240 | +426 | +402 | +1,117 | -72 | 1117 | 0 |
+| Chicago · 2025 Q3 | 50 | +379 | +138 | +12 | 0 | 379 | 0 |
+| Chicago · 2025 Q3 | 60 | +289 | -141 | +12 | 0 | 289 | 141 |
+| Chicago · 2025 Q3 | 70 | +504 | +464 | -48 | 0 | 504 | 48 |
+| New York · 2025 Q3 | 180 | -66 | +479 | -12 | 0 | 479 | 66 |
+| New York · 2025 Q3 | 210 | +458 | +606 | +579 | -48 | 606 | 0 |
+| New York · 2025 Q3 | 240 | +1,841 | +2,343 | +2,204 | +300 | 2343 | 0 |
+
+**Reading the risk columns.** For each of the first three policies, subtract the lower handoff total from each roster's total. The largest gap for each roster is its worst regret in requests. Quarter-end is shown separately as a stress test because it permits work to accumulate for 92 days. The columns measure neither delay nor a probability.
+
+For New York Q4 2025 at 180 staff, the scenario plan wins by 55 hourly but loses by 3 at shift change and by 172 at midnight. If minimising the largest gap across these three policies matters most, the median plan has the smaller gap (55 vs 172). At 210 staff that choice reverses (1,854 vs 452). When the actual handoff policy is known, read its own column instead.
+
+The check uses the lab's roster engine. It independently computes backlog at each boundary by scanning the window backward for the largest cumulative excess of arrivals over capacity, allowing zero. Spare capacity before a surge cannot serve future arrivals. Both service capacity and handoffs are simulated.
+
 ## Data provenance
 
 [New York City 311 Service Requests](https://data.cityofnewyork.us/d/erm2-nwe9) and [City of Chicago 311 Service Requests](https://data.cityofchicago.org/d/v6vf-nfxy). Each sample includes 42 days of history before the quarter. Requests are grouped by creation date and hour in local wall time. Repeated hours are combined. Evaluation excludes the initial history. Historical portal corrections can change totals. This is an independent educational simulation with no affiliation with either city.
