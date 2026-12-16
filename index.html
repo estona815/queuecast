@@ -86,7 +86,12 @@
 <div aria-live="polite"><div class="scores"><div>One move at most<strong id="oneNet"></strong><span id="oneCount"></span></div>
 <div>Full scenario<strong id="fullNet"></strong><span id="fullCount"></span></div></div>
 <p>Quarterly handoffs versus the median roster. Moves count reassigned shifts across days, not distinct people. The full scenario count is the minimum to reach those staffing totals.</p>
+<h3>Which day matters most for one move?</h3>
+<div class="line"><button id="pilotLoss">Largest pilot increase</button><button id="pilotWin">Largest pilot reduction</button></div>
+<p id="pilotTie"></p>
 <p id="moveDay"></p><p id="movePast"></p>
+<p id="pilotOmit"></p>
+<small>Only the score skips this day. Later schedules still use its history. The date above follows your selection.</small>
 </div><p>Simulated capacity of 12 requests per person per hour. Actual availability and qualifications are unknown. The queue replay compares only the two original rosters.</p>
 </details>
 <details id="ledger">
@@ -260,6 +265,22 @@ function handedOff(volume,plan,width){
 function showPilot(i){
  const width=Number($('pilotWindow').value)
  const counts=pilotDays.map((t,j)=>[t.base,t.plan,t.full].map(plan=>handedOff(data.values[j+42],plan,width)))
+ const changes=counts.map(([base,limited])=>limited-base)
+ const total=sum(changes)
+ const deltaText=n=>n===0?'no change':fmt(Math.abs(n))+(n>0?' more':' fewer')
+ const extreme=(id,worst)=>{
+  const value=worst?Math.max(...changes):Math.min(...changes)
+  const title=worst?'increase':'reduction'
+  const button=$(id)
+  const available=worst?value>0:value<0
+  button.disabled=!available
+  button.onclick=available?()=>inspect(changes.indexOf(value)):null
+  if(!available)return 'No '+title+'.'
+  const matches=changes.filter(x=>x===value).length
+  return fmt(Math.abs(value))+' '+(worst?'more':'fewer')+' on '+matches+(matches===1?' day.':' days.')
+ }
+ $('pilotTie').textContent=extreme('pilotLoss',true)+' '+extreme('pilotWin',false)+' Ties open the earliest date.'
+ $('pilotOmit').textContent='One move versus median on '+rows[i].date+' — '+deltaText(changes[i])+'. Quarter without this day — '+deltaText(total-changes[i])+'.'
  const trial=pilotDays[i], slot=k=>String(k*4).padStart(2,'0')+':00'
  const moves=[pilotDays.filter(t=>t.gain).length,sum(pilotDays.map(t=>t.moves))]
  ;['one','full'].forEach((name,k)=>{
