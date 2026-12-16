@@ -60,7 +60,25 @@ function draw(){
  });
  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Number(b.textContent)===w/10));
 }
-document.querySelectorAll('select,input').forEach(e=>e.oninput=draw);
-document.querySelectorAll('button').forEach(b=>b.onclick=()=>{el('weight').value=b.textContent;draw()});
+// Store the public simulation inputs on this navigation entry only.
+const controls=['sample','period','weight'].map(el);
+function update(){
+ draw();
+ try {
+  history.replaceState({...history.state,moveInputs:controls.map(c=>c.value)},'');
+ } catch { /* A local file may disallow history writes. */ }
+}
+controls.forEach(c=>c.oninput=update);
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{el('weight').value=b.textContent;update()});
 draw();
+// Browser form restoration can happen after pageshow without an input event.
+window.addEventListener('pageshow',()=>setTimeout(()=>{
+ const saved=history.state?.moveInputs;
+ if(Array.isArray(saved)&&saved.length===3&&controls.every((c,i)=>
+  c.options?Array.from(c.options).some(o=>o.value===saved[i]):
+  typeof saved[i]==='string'&&saved[i]!==''&&+saved[i]>=0&&+saved[i]<=12)){
+  controls.forEach((c,i)=>c.value=saved[i]);
+ }
+ draw();
+},0));
 </script></html>
