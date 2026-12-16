@@ -43,6 +43,14 @@
 #budgetDay th:first-child{text-align:left}
 #budgetDay p{font-size:14px;line-height:1.5;margin:8px 0}
 @media(max-width:450px){#budgetDay{padding:8px}#budgetDay table{font-size:12px}#budgetDay td,#budgetDay th{padding:7px 1px}}
+#policies{border-collapse:collapse;width:100%;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+#policies caption{text-align:left;font-weight:650;padding:8px 0}
+#policies :is(th,td){padding:9px 4px;border-bottom:1px solid #d1dad5}
+#policies th:first-child{text-align:left}
+#policies thead{background:#edf3ef}
+#policies td[data-more]{color:#943716;font-weight:650}
+#policies td[data-less]{color:#08594d}
+@media(max-width:410px){#policies{font-size:13px;table-layout:fixed}#policies :is(th,td){padding:7px 2px}}
 </style>
 <main>
 <header><b><i>▂▅▇</i> QueueCast</b><small>311 SERVICE PLANNING　 /　 OFFLINE LAB</small></header>
@@ -80,6 +88,12 @@
 <details id="pilot">
 <summary>What if only one person can switch shifts?</summary>
 <p>Start from each day’s median roster. Try moving one assignment between four-hour shifts. Keep every shift staffed. Use the six previous matching weekdays to choose the largest reduction in hourly excess. Keep the roster if no move helps. Ties go to the earliest source shift, then earliest destination.</p>
+<table id="policies">
+<caption id="policyTitle"></caption>
+<thead><tr><th scope="col">Handoff</th><th scope="col">One move at most</th><th scope="col">Full change</th></tr></thead>
+<tbody id="policyRows"></tbody>
+</table>
+<p>Each cell compares quarterly transfers with the median roster under the same handoff policy. Fewer is better. The schedules stay fixed. A longer window lets spare capacity clear earlier work.</p>
 <label>Handoff for this pilot only
 <select id="pilotWindow" autocomplete="off"><option value="1">Every hour</option><option value="4">Every four hours</option><option value="24">At midnight</option></select></label>
 <p>Keep all three schedules fixed. Spare capacity can clear earlier requests until the next handoff, when the remaining queue transfers out. Each day starts empty. The chart above stays hourly.</p>
@@ -324,6 +338,23 @@ $('allCSV').onclick=()=>{
 function showPilot(i){
  const width=Number($('pilotWindow').value)
  const counts=pilotDays.map((t,j)=>[t.base,t.plan,t.full].map(plan=>handedOff(data.values[j+42],plan,width)))
+ $('policyTitle').textContent=data.name+' · '+staff+' staff · simulated transfers vs median'
+ const body=$('policyRows')
+ body.replaceChildren()
+ for(const [hours,label] of [[1,'Hourly'],[4,'Every 4 hours'],[24,'Midnight']]){
+  const scores=hours===width?counts:pilotDays.map((t,j)=>[t.base,t.plan,t.full].map(plan=>handedOff(data.values[j+42],plan,hours)))
+  const row=body.insertRow()
+  const heading=document.createElement('th')
+  heading.scope='row'
+  heading.textContent=label
+  row.append(heading)
+  for(const k of [1,2]){
+   const delta=sum(scores.map(r=>r[k]-r[0]))
+   const cell=row.insertCell()
+   cell.textContent=delta===0?'No change':fmt(Math.abs(delta))+(delta>0?' more':' fewer')
+   if(delta)cell.setAttribute(delta>0?'data-more':'data-less','')
+  }
+ }
  const changes=counts.map(([base,limited])=>limited-base)
  const total=sum(changes)
  const deltaText=n=>n===0?'no change':fmt(Math.abs(n))+(n>0?' more':' fewer')
@@ -574,6 +605,13 @@ if(entry){
  $('city').value=entry.city;choose(entry.budget);inspect(entry.day)
 }else choose()
 
+function revealPilot(){
+ if(location.hash!=='#pilot')return
+ $('pilot').open=true
+ $('pilot').scrollIntoView({block:'start'})
+}
+revealPilot()
+window.addEventListener('hashchange',revealPilot)
 const readCase=()=>({city:$('city').value,budget:$('staff').selectedIndex,day:$('date').value,window:$('pilotWindow').value,absence:$('absentShift').value,split:$('split').value})
 function restoreCase(s){
  $('city').value=s.city
