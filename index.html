@@ -35,7 +35,7 @@
 #pilot .scores>div{padding:14px;background:#f2f6f4;border-radius:10px}
 #pilot .scores strong{display:block;font-size:22px}
 #pilot{margin-bottom:16px}#moveDay{font-weight:bold;color:#124f49}
-</style>
+#fallback .scores{display:flex;flex-wrap:wrap;gap:10px}#fallback .scores>div{flex:1 1 160px;padding:12px;background:#edf5f2;border-radius:8px;color:#254940}#fallback strong{display:block;font-size:1.25rem;color:#005443}#fallback button{margin:4px 0}</style>
 <main>
 <header><b><i>▂▅▇</i> QueueCast</b><small>311 SERVICE PLANNING　 /　 OFFLINE LAB</small></header>
 <h1>Same staff. Different coverage.</h1>
@@ -49,6 +49,19 @@
 <div id="shifts"></div><p id="daily" aria-live="polite"></p>
 <div id="bridge"><b>What if unfinished requests can wait?</b>
 <p id="case"></p><a id="toQueue" href="handoff.html">Replay this day with a queue →</a></div>
+<details id="fallback" hidden>
+<summary>What happened when 01:00 occurred twice?</summary>
+<p>New York · November 2, 2025. The clocks moved back. Our archive groups both 01:00 hours into one count. The main chart assigns one hour of capacity to that count.</p>
+<p id="staffed"></p>
+<p>Suppose each roster covers both hours at its original hourly rate. This adds one hour per person on the first shift. The two rosters may now use different total staff hours. All schedules stay frozen, including later Sundays. Neither the actual split nor staffing is known.</p>
+<label for="split">Requests in the first 01:00 hour</label>
+<input type="range" min="0" step="1" id="split" style="display:block;width:100%;margin:14px 0">
+<p id="allocation" aria-live="polite"></p>
+<p>Quarterly excess requests under the scenario roster compared with the median roster</p><div class="scores"><div>Combined hour<strong id="combined"></strong></div><div>Two hours<strong id="separate"></strong></div></div>
+<p id="rangeResult"></p>
+<button id="even">Split evenly</button> <button id="single">All in first hour</button>
+<p>Only this panel changes. The chart, queue replay and one-person comparison use the original combined hour.</p>
+</details>
 <details id="pilot">
 <summary>What if only one person can switch shifts?</summary>
 <p>Start from each day’s median roster. Try moving one assignment between four-hour shifts. Keep every shift staffed. Use the six previous matching weekdays to choose the largest reduction in hourly excess. Keep the roster if no move helps. Ties go to the earliest source shift, then earliest destination.</p>
@@ -263,11 +276,38 @@ function inspect(i){
  $('totals').innerHTML='<tr><th scope="row">Day</th><td>'+fmt(sum(volume))+'</td><td>Same total</td><td>'+pair(sum(left),sum(right))+'</td></tr>'
  Array.from($('strip').children).forEach((e,j)=>e.setAttribute('aria-pressed',String(e.classList.toggle('selected',j===i))))
 }
+function repeatedHour(medianLoss,scenarioLoss){
+ const panel=$('fallback'),slide=$('split')
+ const pos=rows.findIndex(r=>r.date==='2025-11-02')
+ panel.hidden=pos<0
+ if(pos<0){panel.open=false;return}
+ const day=pos+42,n=data.values[day][1]
+ const a=allocate(predict(data,day).forecast,staff,12)[0],b=decide(scenarios(data,day),staff,12)[0]
+ const over=(x,m)=>Math.max(0,x-12*m)
+ const splitLoss=(x,m)=>over(x,m)+over(n-x,m)
+ const base=medianLoss-scenarioLoss
+ const net=x=>base-over(n,a)+over(n,b)+splitLoss(x,a)-splitLoss(x,b)
+ const all=Array.from({length:n+1},(_,i)=>net(i))
+ const label=x=>x===0?'No change':fmt(Math.abs(x))+(x>0?' fewer':' more')
+ $('staffed').textContent=fmt(n)+' recorded requests. Median roster: '+a+' people. Scenario roster: '+b+' people. Each person can handle 12 requests per hour in this simulation.'
+ $('rangeResult').textContent='Across all '+fmt(all.length)+' possible whole-request splits, the scenario roster leaves '+fmt(Math.min(...all))+' to '+fmt(Math.max(...all))+' fewer excess requests than the median roster. These are bounds, not probabilities.'
+ $('combined').textContent=label(base)
+ const update=()=>{
+  const x=Number(slide.value)
+  $('allocation').textContent=fmt(x)+' first, '+fmt(n-x)+' second. Excess across both hours: '+fmt(splitLoss(x,a))+' median, '+fmt(splitLoss(x,b))+' scenario.'
+  $('separate').textContent=label(net(x))
+ }
+ slide.max=n;slide.oninput=update
+ $('even').onclick=()=>{slide.value=Math.floor(n/2);update()}
+ $('single').onclick=()=>{slide.value=n;update()}
+ $('even').onclick()
+}
 function render(){
  staff=Number($('staff').value)
  const stats=evaluate(data,42,staff,12)
  rows=stats.rows
  const a=stats.forecast.loss,b=sum(rows.map(r=>r.scenarioLoss))
+ repeatedHour(a,b)
  pilotDays=rows.map((r,i)=>{
   const base=allocate(predict(data,i+42).forecast,staff,12),past=scenarios(data,i+42)
   const full=decide(past,staff,12),trial=oneMove(past,base)
