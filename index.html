@@ -80,11 +80,14 @@
 <details id="pilot">
 <summary>What if only one person can switch shifts?</summary>
 <p>Start from each day’s median roster. Try moving one assignment between four-hour shifts. Keep every shift staffed. Use the six previous matching weekdays to choose the largest reduction in hourly excess. Keep the roster if no move helps. Ties go to the earliest source shift, then earliest destination.</p>
-<div class="scores"><div>One move at most<strong id="oneNet"></strong><span id="oneCount"></span></div>
+<label>Handoff for this pilot only
+<select id="pilotWindow" autocomplete="off"><option value="1">Every hour</option><option value="4">Every four hours</option><option value="24">At midnight</option></select></label>
+<p>Keep all three schedules fixed. Spare capacity can clear earlier requests until the next handoff, when the remaining queue transfers out. Each day starts empty. The chart above stays hourly.</p>
+<div aria-live="polite"><div class="scores"><div>One move at most<strong id="oneNet"></strong><span id="oneCount"></span></div>
 <div>Full scenario<strong id="fullNet"></strong><span id="fullCount"></span></div></div>
-<p>Quarterly excess versus the median roster. Moves count reassigned shifts across days, not distinct people. The full scenario count is the minimum to reach those staffing totals.</p>
+<p>Quarterly handoffs versus the median roster. Moves count reassigned shifts across days, not distinct people. The full scenario count is the minimum to reach those staffing totals.</p>
 <p id="moveDay"></p><p id="movePast"></p>
-<p>Simulated hourly resets at 12 requests per person per hour. Actual availability and qualifications are unknown. The queue replay compares only the two original rosters.</p>
+</div><p>Simulated capacity of 12 requests per person per hour. Actual availability and qualifications are unknown. The queue replay compares only the two original rosters.</p>
 </details>
 <details id="ledger">
 <summary id="net"></summary>
@@ -246,12 +249,31 @@ function oneMove(history,base){
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US')
 let pilotDays
 let rows,data,staff
-function inspect(i){
- const trial=pilotDays[i]
- const slot=k=>String(k*4).padStart(2,'0')+':00'
+function handedOff(volume,plan,width){
+ let waiting=0,total=0
+ volume.forEach((v,h)=>{
+  waiting=Math.max(0,waiting+v-12*plan[Math.floor(h/4)])
+  if((h+1)%width===0){total+=waiting;waiting=0}
+ })
+ return total
+}
+function showPilot(i){
+ const width=Number($('pilotWindow').value)
+ const counts=pilotDays.map((t,j)=>[t.base,t.plan,t.full].map(plan=>handedOff(data.values[j+42],plan,width)))
+ const trial=pilotDays[i], slot=k=>String(k*4).padStart(2,'0')+':00'
+ const moves=[pilotDays.filter(t=>t.gain).length,sum(pilotDays.map(t=>t.moves))]
+ ;['one','full'].forEach((name,k)=>{
+  const gaps=counts.map(r=>r[k+1]-r[0]), net=sum(gaps)
+  $(name+'Net').textContent=net===0?'No change':fmt(Math.abs(net))+(net>0?' more':' fewer')
+  $(name+'Count').textContent=fmt(moves[k])+' moves · '+gaps.filter(x=>x>0).length+' worse days'
+ })
  $('moveDay').textContent=rows[i].date+' · '+(trial.gain?'Move one person from '+slot(trial.from)+' to '+slot(trial.to)+'.':'Keep the median roster.')
- $('movePast').textContent=fmt(trial.gain)+' fewer excess requests across six earlier days. Selected day excess (median → limited → full) '+[rows[i].forecast.loss,trial.loss,rows[i].scenarioLoss].map(fmt).join(' → ')+'.'
+ $('movePast').textContent=fmt(trial.gain)+' fewer hourly excess requests across six earlier days. Selected day handoffs (median → limited → full) '+counts[i].map(fmt).join(' → ')+'.'
+}
+$('pilotWindow').onchange=()=>showPilot(Number($('date').value))
+function inspect(i){
  $('date').value=i
+ showPilot(i)
  const r=rows[i],idx=i+42
  const a=allocate(predict(data,idx).forecast,staff,12),b=decide(scenarios(data,idx),staff,12)
  const volume=data.values[idx],left=excess(volume,a,12),right=excess(volume,b,12)
@@ -347,13 +369,8 @@ function render(selected=null){
  pilotDays=rows.map((r,i)=>{
   const base=allocate(predict(data,i+42).forecast,staff,12),past=scenarios(data,i+42)
   const full=decide(past,staff,12),trial=oneMove(past,base)
-  return {...trial,loss:sum(excess(data.values[i+42],trial.plan,12)),moves:sum(full.map((v,k)=>Math.max(0,v-base[k])))}
+  return {...trial,base,full,moves:sum(full.map((v,k)=>Math.max(0,v-base[k])))}
  })
- const netLabel=n=>n===0?'No change':fmt(Math.abs(n))+(n>0?' fewer':' more')
- $('oneNet').textContent=netLabel(a-sum(pilotDays.map(t=>t.loss)))
- $('fullNet').textContent=netLabel(a-b)
- $('oneCount').textContent=pilotDays.filter(t=>t.gain).length+' moves · '+pilotDays.filter((t,i)=>t.loss>rows[i].forecast.loss).length+' worse days'
- $('fullCount').textContent=fmt(sum(pilotDays.map(t=>t.moves)))+' moves · '+rows.filter(r=>r.scenarioLoss>r.forecast.loss).length+' worse days'
  $('median').textContent=fmt(a);$('scenario').textContent=fmt(b)
  $('change').textContent=a===b?'No change':fmt(Math.abs(a-b))+(a>b?' fewer':' more')
  $('change').className=a<b?'bad':''
