@@ -57,8 +57,11 @@
 <label for="split">Requests in the first 01:00 hour</label>
 <input type="range" min="0" step="1" id="split" style="display:block;width:100%;margin:14px 0">
 <p id="allocation" aria-live="polite"></p>
-<p>Quarterly excess requests under the scenario roster compared with the median roster</p><div class="scores"><div>Combined hour<strong id="combined"></strong></div><div>Two hours<strong id="separate"></strong></div></div>
+<p>Quarterly excess requests under the scenario roster compared with the median roster</p><div class="scores"><div>Combined hour<strong id="combined"></strong></div><div>Full first shifts extended<strong id="separate"></strong></div><div style="background:#fff0d8">Equal extra hours<strong id="fair"></strong></div></div>
 <p id="rangeResult"></p>
+<h3>How much depends on extra staffing?</h3>
+<p id="budget"></p><p id="matched" aria-live="polite"></p>
+<p id="bounds"></p>
 <button id="even">Split evenly</button> <button id="single">All in first hour</button>
 <p>Only this panel changes. The chart, queue replay and one-person comparison use the original combined hour.</p>
 </details>
@@ -288,14 +291,24 @@ function repeatedHour(medianLoss,scenarioLoss){
  const base=medianLoss-scenarioLoss
  const net=x=>base-over(n,a)+over(n,b)+splitLoss(x,a)-splitLoss(x,b)
  const all=Array.from({length:n+1},(_,i)=>net(i))
+ // Both plans can extend the smaller crew without adding a new worker.
+ const crew=Math.min(a,b)
+ const capped=(x,m)=>over(x,m)+over(n-x,crew)
+ const fair=x=>base-over(n,a)+over(n,b)+capped(x,a)-capped(x,b)
+ const limits=all.map((_,i)=>fair(i))
  const label=x=>x===0?'No change':fmt(Math.abs(x))+(x>0?' fewer':' more')
  $('staffed').textContent=fmt(n)+' recorded requests. Median roster: '+a+' people. Scenario roster: '+b+' people. Each person can handle 12 requests per hour in this simulation.'
  $('rangeResult').textContent='Across all '+fmt(all.length)+' possible whole-request splits, the scenario roster leaves '+fmt(Math.min(...all))+' to '+fmt(Math.max(...all))+' fewer excess requests than the median roster. These are bounds, not probabilities.'
+ $('budget').textContent='Keep the first hour as scheduled. For the second 01:00, extend only '+crew+' people in each roster, the smaller of the two crews. Both plans now add '+crew+' staff hours. This assumes shifts can end separately.'
+ $('bounds').textContent='Equal extra hours across all '+fmt(all.length)+' splits: '+fmt(Math.min(...limits))+' to '+fmt(Math.max(...limits))+' fewer excess requests for the quarter. The shared second hour affects both totals equally.'
  $('combined').textContent=label(base)
  const update=()=>{
   const x=Number(slide.value)
   $('allocation').textContent=fmt(x)+' first, '+fmt(n-x)+' second. Excess across both hours: '+fmt(splitLoss(x,a))+' median, '+fmt(splitLoss(x,b))+' scenario.'
   $('separate').textContent=label(net(x))
+  $('fair').textContent=label(fair(x))
+  const delta=net(x)-fair(x)
+  $('matched').textContent='With equal hours, excess across the two hours is '+fmt(capped(x,a))+' median and '+fmt(capped(x,b))+' scenario. '+(delta===0?'Extending both full crews leaves the gap unchanged.':'Extending both full crews '+(delta>0?'increases':'reduces')+' the scenario advantage by '+fmt(Math.abs(delta))+' requests.')
  }
  slide.max=n;slide.oninput=update
  $('even').onclick=()=>{slide.value=Math.floor(n/2);update()}
