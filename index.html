@@ -105,6 +105,14 @@
 <p id="absenceDetails"></p>
 <small>Only this comparison removes staff. It uses the pilot handoff interval above. The original rosters and day chart stay unchanged.</small>
 </details>
+<details id="sunday" hidden>
+<summary>Does the midnight result depend on one clock change?</summary>
+<p>New York, Nov 2, 2025 has two 1 a.m. hours in one bin. Skip that Sunday in both scores. First keep the schedules. Then rebuild both rosters for the next six Sundays using the six most recent matching days before each date, skipping Nov 2.</p>
+<p id="sundayNet" aria-live="polite"></p>
+<p>Each line shows pilot transfers minus median transfers, first with the original history, then with the replacement. Positive means more work handed off.</p>
+<ul id="sundayRows"></ul>
+<small>Both comparisons cover the same 91 days at 12 per person per hour. Replacing a whole Sunday changes more than the repeated hour. This tests sensitivity and cannot isolate the effect of the clock change.</small>
+</details>
 <h3>Which day matters most for one move?</h3>
 <div class="line"><button id="pilotLoss">Largest pilot increase</button><button id="pilotWin">Largest pilot reduction</button></div>
 <p id="pilotTie"></p>
@@ -314,6 +322,26 @@ function showPilot(i){
  const changes=counts.map(([base,limited])=>limited-base)
  const total=sum(changes)
  const deltaText=n=>n===0?'no change':fmt(Math.abs(n))+(n>0?' more':' fewer')
+ const skip=data.dates.indexOf('2025-11-02')-42
+ $('sunday').hidden=skip<0
+ if(skip>=0){
+  const fixed=total-changes[skip]
+  let replay=fixed
+  $('sundayRows').replaceChildren()
+  for(let j=skip+7;j<=skip+42;j+=7){
+   const day=j+42
+   const prior=[1,2,3,4,5,6,7].map(k=>day-7*k).filter(t=>t!==skip+42)
+   const history=prior.map(t=>data.values[t])
+   const base=allocate(hours.map(h=>median(history.map(row=>row[h]))),staff,12)
+   const {plan}=oneMove(history,base)
+   const gap=handedOff(data.values[day],plan,width)-handedOff(data.values[day],base,width)
+   replay+=gap-changes[j]
+   const li=document.createElement('li')
+   li.textContent=data.dates[day]+' · '+changes[j]+' → '+gap+' (added '+data.dates[prior[5]]+')'
+   $('sundayRows').append(li)
+  }
+  $('sundayNet').textContent=staff+' staff · '+width+'h handoffs. Original schedules: '+deltaText(fixed)+'. Rebuilt: '+deltaText(replay)+'.'+(fixed*replay<0?' The preferred roster switches.':'')
+ }
  const csv=[csvHeader]
  const grid=$('speedGrid')
  grid.replaceChildren()
