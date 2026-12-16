@@ -359,4 +359,24 @@ if(entry){
  get('city').value=entry.city;choice=0;get('limit').value=100;get('hour').value=23
  setup(samples[entry.city].budgets[entry.budget]);get('day').value=entry.day;inspect()
 }else get('reset').click()
+
+const readCase=()=>({city:get('city').value,staff:get('people').value,day:get('day').value,plan:get('plan').value,hour:get('hour').value,limit:get('limit').value,choice,speed})
+function restoreCase(s){
+ get('city').value=s.city
+ choice=s.choice;speed=s.speed
+ for(const k of ['hour','plan','limit'])get(k).value=s[k]
+ setup(+s.staff)
+ get('day').value=s.day
+ inspect()
+}
+// Browser history can restore dropdowns after the calculation has run.
+// Save the public simulation settings per entry, leaving shared URLs intact.
+function rememberCase(){
+ try{history.replaceState({...history.state,queueCase:readCase(),casePath:location.pathname},'')}catch{}
+}
+for(const action of ['click','change'])document.addEventListener(action,rememberCase)
+window.addEventListener('pageshow',()=>{
+ const s=history.state
+ if(s?.casePath===location.pathname && s.queueCase)setTimeout(()=>restoreCase(s.queueCase),0)
+})
 </script></html>

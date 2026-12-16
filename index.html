@@ -500,4 +500,24 @@ const entry=linkedCase()
 if(entry){
  $('city').value=entry.city;choose(entry.budget);inspect(entry.day)
 }else choose()
+
+const readCase=()=>({city:$('city').value,budget:$('staff').selectedIndex,day:$('date').value,window:$('pilotWindow').value,absence:$('absentShift').value,split:$('split').value})
+function restoreCase(s){
+ $('city').value=s.city
+ $('pilotWindow').value=s.window
+ $('absentShift').value=s.absence
+ choose(s.budget)
+ inspect(+s.day)
+ if(!$('fallback').hidden && $('split').oninput){$('split').value=s.split;$('split').oninput()}
+}
+// Browser history can restore dropdowns after the calculation has run.
+// Save the public simulation settings per entry, leaving shared URLs intact.
+function rememberCase(){
+ try{history.replaceState({...history.state,queueCase:readCase(),casePath:location.pathname},'')}catch{}
+}
+for(const action of ['click','change'])document.addEventListener(action,rememberCase)
+window.addEventListener('pageshow',()=>{
+ const s=history.state
+ if(s?.casePath===location.pathname && s.queueCase)setTimeout(()=>restoreCase(s.queueCase),0)
+})
 </script></html>
