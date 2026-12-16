@@ -83,3 +83,9 @@ From the extracted folder, run the following checks. The app needs no network co
 - `python3 -B audit.py --spot` checks those 24 hours against NYC Open Data. `--live` compares the complete history and evaluation data with both portals. These optional checks use curl, request only hourly aggregates and can take several minutes. A difference returns a nonzero exit code and prints sample discrepancies. Missing groups stop the comparison. Portal values can change again.
 
 OpenAI Codex prepared this supplementary data check and replay.
+
+## What if teams hand off four hours apart but start at different times?
+
+Open [the clock comparison](clock.html). The original four-hour scores use cuts at 00, 04, 08, 12, 16 and 20. Changing just the handoff clock allows unfinished work to cross shifts and midnight. The simulation starts empty, uses the same frozen local-hour bins and charges all work still queued at the quarter boundary. The option to omit incomplete windows changes the observation period. It is a sensitivity check only. The New York fall clock change remains one merged hour in this dataset.
+
+Run `node verify-clock.mjs` with Python 3 installed. The JS replay feeds arrivals through a queue. Python independently calculates the maximum suffix sum in each window. Both use the project's frozen inputs. The 12 scenarios reuse four historical series. Simulated transfers are not measured waiting times.

@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QueueCast · The handoff clock</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:800px;padding:24px 14px 60px;background:#f6f6ef;color:#163932;font:16px/1.55 system-ui}a{color:#125d55}h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.04em}h2{font-size:20px;margin:10px 0}select,button{font:inherit;color:inherit;border:1px solid #849d95;border-radius:8px;background:white;max-width:100%;padding:9px;min-height:44px}label{display:block;margin:14px 0}input{width:19px;height:19px;vertical-align:middle}section,details{background:white;border-radius:14px;padding:16px;margin:16px 0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:right;border-bottom:1px solid #d8e3dc;padding:10px 4px}td:first-child,th:first-child{text-align:left}td.loss{color:#962c15;background:#ffefdf}td.gain{background:#e3f4ec;color:#005e49}summary{cursor:pointer;font-weight:700}#result{background:#103f38;color:white;padding:14px;border-radius:10px}small{display:block}button{cursor:pointer}@media(max-width:480px){td,th{padding:8px 2px;font-size:13px}section,details{padding:10px}select{font-size:14px}}
+</style>
+<a href="index.html#pilot">← QueueCast / 311 planning lab</a>
+<h1>Four hours apart.<br>But starting when?</h1>
+<p>Keep the same staff and the same six shifts. Change only the time unfinished requests are transferred out of the queue. Compare each plan to the median roster on that same clock.</p>
+<label>City, quarter and daily staff<br><select id="sample"></select></label>
+<label><input id="clip" type="checkbox"> Exclude short windows at the quarter edges</label>
+<section><h2>Transfers avoided over the quarter</h2>
+<small>Positive means fewer simulated transfers. Negative means more. Median shows the simulated baseline total.</small>
+<table><thead><tr><th>Clock<br>anchor</th><th>Median<br>total</th><th>Pilot<br>saved</th><th>Full<br>saved</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="result" role="status"></p><small id="scope"></small></section>
+<details open><summary>Why can a change of clock matter?</summary>
+<p>Take Chicago, 60 staff, July 1 at 23:00 through July 2 at 02:59. The 03:00 handoff lets work cross midnight. Unused capacity cannot be saved for later.</p>
+<label>Example roster <select id="plan"><option>Median</option><option>Full change</option></select></label>
+<table><thead><tr><th>Hour</th><th>Arrive</th><th>Capacity</th><th>Left</th></tr></thead><tbody id="trace"></tbody></table><p id="detail"></p></details>
+<details><summary>Assumptions and checks</summary>
+<p>The pilot moves at most one assignment each day. The full plan can move several. At every hour, add arrivals to the queue, subtract capacity and stop at zero. At a handoff count the remainder as transfers and clear the queue. Shifts start at midnight and every four hours after that. The clock anchor changes the handoffs only.</p>
+<p>Every replay starts empty. The quarter closes with a final transfer. The recorded local hours merge the repeated hour in New York in November. The 12 settings reuse four public series. They are not independent trials. Staffing, capacity of 12 per person per hour and transfers are simulated. No waiting times were measured.</p>
+<a href="https://github.com/estona815/queuecast">Data notes and verification code</a> · Built with OpenAI Codex.</details>
+<script type="application/json">[{"name":"New York · 2025 Q4","staff":180,"clocks":[{"total":[200140,199873,200143],"edges":[0,0,0]},{"total":[198174,197745,197975],"edges":[164,164,164]},{"total":[200019,199478,199218],"edges":[237,237,237]},{"total":[200700,200259,200172],"edges":[240,240,240]}]},{"name":"New York · 2025 Q4","staff":210,"clocks":[{"total":[108377,107542,106523],"edges":[0,0,0]},{"total":[107993,107208,106388],"edges":[92,92,92]},{"total":[110306,109667,109327],"edges":[93,93,93]},{"total":[108921,108279,107631],"edges":[24,24,24]}]},{"name":"New York · 2025 Q4","staff":240,"clocks":[{"total":[53228,52546,51257],"edges":[0,0,0]},{"total":[54125,53556,52690],"edges":[0,0,0]},{"total":[54204,53676,52522],"edges":[0,0,0]},{"total":[52313,51579,49760],"edges":[0,0,0]}]},{"name":"New York · 2026 Q3","staff":180,"clocks":[{"total":[210741,210479,210389],"edges":[0,0,0]},{"total":[209165,208746,208452],"edges":[848,848,848]},{"total":[210596,210217,209748],"edges":[822,822,822]},{"total":[211745,211379,211288],"edges":[670,670,670]}]},{"name":"New York · 2026 Q3","staff":210,"clocks":[{"total":[105646,104623,104436],"edges":[0,0,0]},{"total":[103015,102650,102350],"edges":[548,512,476]},{"total":[107505,107231,106947],"edges":[606,582,558]},{"total":[107698,107371,107044],"edges":[562,562,562]}]},{"name":"New York · 2026 Q3","staff":240,"clocks":[{"total":[42548,42177,42146],"edges":[0,0,0]},{"total":[44057,43836,43703],"edges":[320,320,320]},{"total":[43563,43278,42959],"edges":[344,344,344]},{"total":[39906,39505,38895],"edges":[310,310,310]}]},{"name":"Chicago · 2025 Q3","staff":50,"clocks":[{"total":[331666,331608,331528],"edges":[0,0,0]},{"total":[331621,331564,331539],"edges":[277,277,277]},{"total":[331685,331580,331566],"edges":[211,211,211]},{"total":[331960,331743,331681],"edges":[151,151,151]}]},{"name":"Chicago · 2025 Q3","staff":60,"clocks":[{"total":[287969,287853,288110],"edges":[0,0,0]},{"total":[287863,287711,287834],"edges":[241,277,277]},{"total":[288020,287841,287841],"edges":[187,211,211]},{"total":[288415,288120,288009],"edges":[139,151,151]}]},{"name":"Chicago · 2025 Q3","staff":70,"clocks":[{"total":[245926,245657,245462],"edges":[0,0,0]},{"total":[245342,245124,245028],"edges":[205,241,277]},{"total":[245410,245191,245188],"edges":[163,187,211]},{"total":[246187,245873,245632],"edges":[127,139,151]}]},{"name":"New York · 2025 Q3","staff":180,"clocks":[{"total":[142915,142639,142436],"edges":[0,0,0]},{"total":[139221,138926,138920],"edges":[426,426,426]},{"total":[141793,141595,141834],"edges":[379,379,379]},{"total":[144158,143957,144148],"edges":[308,308,308]}]},{"name":"New York · 2025 Q3","staff":210,"clocks":[{"total":[55096,54686,54490],"edges":[0,0,0]},{"total":[57766,57622,57403],"edges":[164,176,188]},{"total":[59473,59452,59238],"edges":[139,163,187]},{"total":[56307,56292,56132],"edges":[75,111,147]}]},{"name":"New York · 2025 Q3","staff":240,"clocks":[{"total":[21496,20690,19153],"edges":[0,0,0]},{"total":[21720,20997,19479],"edges":[80,80,92]},{"total":[19307,18503,16882],"edges":[0,0,0]},{"total":[19835,18555,16004],"edges":[0,0,0]}]}]
+</script><script>
+const $=id=>document.getElementById(id),data=JSON.parse(document.querySelector('script').textContent)
+data.forEach((r,i)=>$('sample').add(new Option(r.name+' · '+r.staff+' staff',i)))
+$('sample').value='7'
+const fmt=n=>n.toLocaleString('en-US')
+function draw(){
+ const skip=$('clip').checked,r=data[+$('sample').value]
+ const full=[]
+ $('rows').innerHTML=r.clocks.map(({total,edges},k)=>{
+  const [m,p,f]=total.map((v,i)=>v-(skip?edges[i]:0))
+  full.push(m-f)
+  return '<tr><th>0'+k+':00</th><td>'+fmt(m)+'</td>'+[m-p,m-f].map(n=>'<td class="'+(n<0?'loss':n>0?'gain':'')+'">'+(n>0?'+':'')+fmt(n)+'</td>').join('')+'</tr>'
+ }).join('')
+ const lo=Math.min(...full),hi=Math.max(...full)
+ $('result').textContent=(lo<0&&hi>0?'The clock reverses the ranking. ':'Full plan versus median. ')+'Transfers avoided range from '+fmt(lo)+' to '+fmt(hi)+'.'
+ $('scope').textContent=skip?'00:00 has 552 complete windows. The others have 551, omitting four hours in total. Compare signs, not absolute volumes.':'All 2,208 hourly bins included. Only 00:00 uses 552 whole windows. Each other clock has 551 whole windows plus two short ones.'
+}
+function trace(){
+ const full=$('plan').selectedIndex,cap=full?[72,12,12,12]:[84,24,24,24]
+ let left=0
+ $('trace').innerHTML=[78,68,44,36].map((v,i)=>{
+  left=Math.max(0,left+v-cap[i])
+  return '<tr><th>'+['23','00','01','02'][i]+':00</th><td>'+v+'</td><td>'+cap[i]+'</td><td>'+left+'</td></tr>'
+ }).join('')
+ $('detail').textContent=left+' requests pass to the next team at 03:00. '+(full?'The queue held six requests at midnight.':'Six capacity slots at 23:00 went unused.')
+}
+$('sample').onchange=$('clip').onchange=draw
+$('plan').onchange=trace
+draw();trace()
+window.addEventListener('pageshow',()=>setTimeout(()=>{draw();trace()},0))
+</script></html>
