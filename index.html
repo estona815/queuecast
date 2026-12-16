@@ -24,6 +24,10 @@
 #history .pastRow{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:4px;padding:8px 0;border-bottom:1px solid #e3e4df;font-size:14px;font-variant-numeric:tabular-nums}
 #history .pastRow span:last-child{text-align:right}
 @media(max-width:520px){#history .pastRow{grid-template-columns:1fr 1fr}#history .pastRow span:nth-child(2){grid-row:2;grid-column:1/3}#history .pastRow span:last-child{grid-row:1;grid-column:2}}
+#bridge{border-left:4px solid #146955;background:#edf7f3;padding:12px 14px;margin:14px 0;color:#183a32;font-size:16px;line-height:1.5}
+#bridge a{display:inline-block;color:#075846;font-weight:700;padding:10px 0;text-decoration:underline}
+#bridge a:focus-visible{outline:3px solid #ae440a;outline-offset:2px}
+#bridge p{margin:0}
 </style>
 <main>
 <header><b><i>▂▅▇</i> QueueCast</b><small>311 SERVICE PLANNING　 /　 OFFLINE LAB</small></header>
@@ -36,6 +40,8 @@
 <div id="strip"></div><div class="line"><small id="first"></small><small id="scale"></small><small id="last"></small></div>
 <div class="line" id="day"><label>Inspect <select id="date"></select></label><button id="worst">Largest increase</button><button id="best">Largest decrease</button></div>
 <div id="shifts"></div><p id="daily" aria-live="polite"></p>
+<div id="bridge"><b>What if unfinished requests can wait?</b>
+<p id="case"></p><a id="toQueue" href="handoff.html">Replay this day with a queue →</a></div>
 <details id="ledger">
 <summary id="net"></summary>
 <p>Each hour, subtract capacity from incoming requests and count only the excess above zero. Each staff member adds 12 requests of hourly capacity. Read each pair as median → scenario. Unused capacity expires each hour.</p>
@@ -192,6 +198,8 @@ function inspect(i){
  const pair=(x,y)=>fmt(x)+' → '+fmt(y)
  $('shifts').innerHTML=effects.map((n,k)=>'<div><small>'+hour(4*k)+'</small><b>'+pair(a[k],b[k])+'</b><span class="effect '+(n>0?'more':n<0?'less':'')+'">'+diff(n)+'</span></div>').join('')
  $('daily').textContent='Staff and change in excess by shift, median → scenario. Excess on '+r.date+': '+pair(r.forecast.loss,r.scenarioLoss)+' requests.'
+ $('case').textContent=data.name+' · '+r.date+' · '+staff+' staff. Start with hourly transfers at 12 requests per person per hour, then try midnight.'
+ $('toQueue').href=linkCase('handoff.html',data,staff,r.date)
  const added=sum(effects.filter(x=>x>0)),avoided=-sum(effects.filter(x=>x<0))
  $('net').textContent='Check the math · '+fmt(added)+' more − '+fmt(avoided)+' fewer · '+(added===avoided?'no net change':diff(added-avoided)+' overall')
  $('period').textContent=data.name+' · '+r.date+' · '+staff+' staff'
@@ -254,5 +262,22 @@ function choose(idx=1){
 samples.forEach((s,i)=>$('city').add(new Option(s.name,i)))
 $('city').onchange=()=>choose();$('staff').onchange=render
 $('counter').onclick=()=>{$('city').value=3;choose(0)}
-$('date').onchange=()=>inspect(+$('date').value);choose()
+$('date').onchange=()=>inspect(+$('date').value);
+function linkedCase(){
+ const params=new URLSearchParams(location.hash.slice(1))
+ const city=samples.findIndex(s=>s.name===params.get('sample'))
+ if(city<0)return null
+ const sample=samples[city]
+ const budget=sample.budgets.findIndex(v=>String(v)===params.get('staff'))
+ const day=sample.dates.slice(42).indexOf(params.get('date'))
+ return budget<0||day<0?null:{city,budget,day}
+}
+function linkCase(page,sample,staff,date){
+ return page+'#'+new URLSearchParams({sample:sample.name,staff,date})
+}
+
+const entry=linkedCase()
+if(entry){
+ $('city').value=entry.city;choose(entry.budget);inspect(entry.day)
+}else choose()
 </script></html>

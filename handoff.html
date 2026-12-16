@@ -27,8 +27,12 @@ small{color:#536762}p{margin:9px 0}
 #speeds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(154px,100%),1fr));gap:8px}
 #speeds button{text-align:left}
 #sensitivity{margin:16px 0;padding:12px;background:#edf7f3;border-radius:10px}
+#bridge{border-left:4px solid #146955;background:#edf7f3;padding:12px 14px;margin:14px 0;color:#183a32;font-size:16px;line-height:1.5}
+#bridge a{display:inline-block;color:#075846;font-weight:700;padding:10px 0;text-decoration:underline}
+#bridge a:focus-visible{outline:3px solid #ae440a;outline-offset:2px}
+#bridge p{margin:0}
 </style>
-<a href="./index.html">← QueueCast · Hourly comparison</a>
+<a id="toBase" href="./index.html">← QueueCast · Same day at 12 per hour</a>
 <h1>When does the queue reset?</h1>
 <p>Keep the same arrivals and rosters. Change how long unfinished work can stay in the queue before another team takes it. Which roster hands off fewer requests?</p>
 <section>
@@ -42,6 +46,9 @@ small{color:#536762}p{margin:9px 0}
 <div id="speeds" role="group" aria-label="Requests per person per hour"></div>
 <small>Rosters are planned at 12 requests per person per hour. Change simulated throughput only. All panels update together.</small>
 </div>
+<div id="bridge"><b id="case"></b>
+<p id="original"></p><p id="selected"></p>
+<a id="toDay" href="index.html">Compare the shifts on this date →</a></div>
 <div id="summary" role="status"></div>
 <div class="scroll" tabindex="0" aria-label="Quarter totals"><table><thead><tr><th>Roster</th><th>Arrivals</th><th>Served here</th><th>Handed off</th><th>Peak pending*</th></tr></thead><tbody id="totals"></tbody></table></div>
 <small>*Largest queue at the end of an hour before any handoff. It is a count of requests, not a waiting time.</small>
@@ -306,6 +313,12 @@ function paint(){
 }
 function inspect(){
  const start=24*Number(get('day').value),h=+get('hour').value;
+ const sample=samples[+get('city').value],date=sample.dates[42+start/24],staff=get('people').value
+ const totalsForDay=pair=>pair.map(t=>num(t.rows.slice(start,start+24).reduce((n,r)=>n+r[4],0))).join(' → ')
+ get('case').textContent=date+' · '+staff+' staff · Median → Scenario'
+ get('original').textContent='Hourly excess at 12 per hour: '+totalsForDay(bySpeed[1][0])
+ get('selected').textContent='Handed off on this date · '+names[choice]+' · '+speed+' per hour: '+totalsForDay(results[choice])+(choice===3?' (the queue carries across days until quarter end)':'')
+ get('toBase').href=get('toDay').href=linkCase('index.html',sample,staff,date)
  const [med,scenario]=results[choice].map(r=>r.rows[start+h][5]);
  get('where').textContent=get('day').selectedOptions[0].text+' · '+speed+' per person per hour'+' · '+h+':00 bin · Closing backlog after any handoff · Median '+num(med)+' · Scenario '+num(scenario)+' · '+comparison(med-scenario);
  const [a,b]=results[choice].map(t=>t.rows[start+h][4]);
@@ -327,5 +340,23 @@ get('limit').replaceChildren(...[0,50,100,200,250,500,1000,5000,10000].map(n=>ne
 get('limit').onchange=paint;
 get('example').onclick=()=>{speed=12;get('reset').click();choice=0;paint()};
 get('reset').onclick=()=>{speed=12;get('limit').value=100;choice=2;get('city').value=0;get('plan').value=1;get('hour').value=23;setup()};
-get('reset').click();
+
+function linkedCase(){
+ const params=new URLSearchParams(location.hash.slice(1))
+ const city=samples.findIndex(s=>s.name===params.get('sample'))
+ if(city<0)return null
+ const sample=samples[city]
+ const budget=sample.budgets.findIndex(v=>String(v)===params.get('staff'))
+ const day=sample.dates.slice(42).indexOf(params.get('date'))
+ return budget<0||day<0?null:{city,budget,day}
+}
+function linkCase(page,sample,staff,date){
+ return page+'#'+new URLSearchParams({sample:sample.name,staff,date})
+}
+
+const entry=linkedCase()
+if(entry){
+ get('city').value=entry.city;choice=0;get('limit').value=100;get('hour').value=23
+ setup(samples[entry.city].budgets[entry.budget]);get('day').value=entry.day;inspect()
+}else get('reset').click()
 </script></html>
