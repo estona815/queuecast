@@ -86,6 +86,15 @@
 <div aria-live="polite"><div class="scores"><div>One move at most<strong id="oneNet"></strong><span id="oneCount"></span></div>
 <div>Full scenario<strong id="fullNet"></strong><span id="fullCount"></span></div></div>
 <p>Quarterly handoffs versus the median roster. Moves count reassigned shifts across days, not distinct people. The full scenario count is the minimum to reach those staffing totals.</p>
+<details id="speed">
+<summary>What if staff handle 11 or 13 requests per hour?</summary>
+<p>Keep full attendance and the rosters planned at 12. Only the number of requests each person can handle per hour changes. These are scenarios, not measured service rates.</p>
+<p id="speedResult" style="font-weight:700"></p>
+<div id="speedGrid" class="scores"></div>
+<p id="speedWhy"></p>
+<button id="speedCSV" type="button">Download daily comparison (CSV)</button>
+<p>Each row compares the pilot with the median roster. Positive differences mean more transfers for the pilot. This check uses the handoff above and does not combine with absences.</p>
+</details>
 <details id="absence">
 <summary>What if one person is absent every day?</summary>
 <p>Remove one worker from the same four-hour shift in both rosters after scheduling, every day for the quarter. No replacement. A shift can be left empty. This is a stress test, not a forecast of absences.</p>
@@ -262,10 +271,10 @@ function oneMove(history,base){
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US')
 let pilotDays
 let rows,data,staff
-function handedOff(volume,plan,width){
+function handedOff(volume,plan,width,rate=12){
  let waiting=0,total=0
  volume.forEach((v,h)=>{
-  waiting=Math.max(0,waiting+v-12*plan[Math.floor(h/4)])
+  waiting=Math.max(0,waiting+v-rate*plan[Math.floor(h/4)])
   if((h+1)%width===0){total+=waiting;waiting=0}
  })
  return total
@@ -276,6 +285,37 @@ function showPilot(i){
  const changes=counts.map(([base,limited])=>limited-base)
  const total=sum(changes)
  const deltaText=n=>n===0?'no change':fmt(Math.abs(n))+(n>0?' more':' fewer')
+ const csv=['city,date,staff,handoff_hours,planned_rate,scenario_rate,median_transfers,pilot_transfers,pilot_minus_median']
+ const grid=$('speedGrid')
+ grid.replaceChildren()
+ const variants=[11,12,13].map(rate=>{
+  let a=0,b=0,worse=0
+  pilotDays.forEach(({base,plan},j)=>{
+   const arrivals=data.values[j+42]
+   const m=handedOff(arrivals,base,width,rate),p=handedOff(arrivals,plan,width,rate)
+   csv.push([data.name.split(' · ')[0],data.dates[j+42],staff,width,12,rate,m,p,p-m].join(','))
+   a+=m;b+=p
+   if(p>m)worse++
+  })
+  const item=document.createElement('div')
+  const label=document.createElement('b'),gap=document.createElement('strong'),note=document.createElement('span')
+  label.textContent=rate+' per hour'+(rate===12?' · planned':'')
+  gap.textContent=deltaText(b-a)
+  note.textContent='Median '+fmt(a)+' · Pilot '+fmt(b)+'. Pilot worse on '+worse+' of '+pilotDays.length+' days.'
+  item.append(label,gap,note);grid.append(item)
+  return {rate,a,b,net:b-a}
+ })
+ const switches=variants.filter(x=>x.net*total<0)
+ $('speedResult').textContent=switches.length?'The preferred roster switches at '+switches.map(x=>x.rate).join(' and ')+' compared with 12.':variants.some(x=>!x.net)?'At least one scenario ties.':'The same roster leads at all three tested rates.'
+ const high=variants[2],mid=variants[1]
+ $('speedWhy').textContent='From 12 to 13 per hour, median transfers fall by '+fmt(mid.a-high.a)+' and pilot transfers fall by '+fmt(mid.b-high.b)+'. '+(mid.a-high.a===mid.b-high.b?'The gap stays the same.':(mid.a-high.a>mid.b-high.b?'The median roster':'The pilot')+' benefits more from the extra capacity.')
+ $('speedCSV').onclick=()=>{
+  const link=document.createElement('a')
+  const url=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}))
+  link.download='queuecast-'+data.name.split(' · ')[0].replace(' ','-')+'-'+data.dates[42]+'-'+staff+'staff-'+width+'h.csv'
+  link.href=url;document.body.append(link);link.click();link.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),60000)
+ }
  function showAbsence(){
   const shift=Number($('absentShift').value)
   const totals=['base','plan'].map(key=>sum(pilotDays.map((day,j)=>{
