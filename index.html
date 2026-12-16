@@ -111,6 +111,11 @@
 <p id="sundayNet" aria-live="polite"></p>
 <p>Each line shows pilot transfers minus median transfers, first with the original history, then with the replacement. Positive means more work handed off.</p>
 <ul id="sundayRows"></ul>
+<h4>Is November 2 unusual?</h4>
+<p id="otherCount" aria-live="polite"></p>
+<p>Repeat the same test for every Sunday with six Sundays left in the quarter. Each line skips one date from scoring. Compare the original and rebuilt schedules within that line. A switch means the sign changes. A tie does not count.</p>
+<ul id="otherDates"></ul>
+<p>Each row covers a different set of 91 days. These overlapping tests cannot estimate the probability of a switch.</p>
 <small>Both comparisons cover the same 91 days at 12 per person per hour. Replacing a whole Sunday changes more than the repeated hour. This tests sensitivity and cannot isolate the effect of the clock change.</small>
 </details>
 <h3>Which day matters most for one move?</h3>
@@ -325,21 +330,38 @@ function showPilot(i){
  const skip=data.dates.indexOf('2025-11-02')-42
  $('sunday').hidden=skip<0
  if(skip>=0){
-  const fixed=total-changes[skip]
-  let replay=fixed
   $('sundayRows').replaceChildren()
-  for(let j=skip+7;j<=skip+42;j+=7){
-   const day=j+42
-   const prior=[1,2,3,4,5,6,7].map(k=>day-7*k).filter(t=>t!==skip+42)
-   const history=prior.map(t=>data.values[t])
-   const base=allocate(hours.map(h=>median(history.map(row=>row[h]))),staff,12)
-   const {plan}=oneMove(history,base)
-   const gap=handedOff(data.values[day],plan,width)-handedOff(data.values[day],base,width)
-   replay+=gap-changes[j]
-   const li=document.createElement('li')
-   li.textContent=data.dates[day]+' · '+changes[j]+' → '+gap+' (added '+data.dates[prior[5]]+')'
-   $('sundayRows').append(li)
+  $('otherDates').replaceChildren()
+  function omitSunday(omit){
+   const fixed=total-changes[omit]
+   let replay=fixed
+ 
+   for(let j=omit+7;j<=omit+42;j+=7){
+    const day=j+42
+    const prior=[1,2,3,4,5,6,7].map(k=>day-7*k).filter(t=>t!==omit+42)
+    const history=prior.map(t=>data.values[t])
+    const base=allocate(hours.map(h=>median(history.map(row=>row[h]))),staff,12)
+    const {plan}=oneMove(history,base)
+    const gap=handedOff(data.values[day],plan,width)-handedOff(data.values[day],base,width)
+    replay+=gap-changes[j]
+    if(omit!==skip)continue
+    const li=document.createElement('li')
+    li.textContent=data.dates[day]+' · '+changes[j]+' → '+gap+' (added '+data.dates[prior[5]]+')'
+    $('sundayRows').append(li)
+   }
+   return [fixed,replay]
   }
+  const [fixed,replay]=omitSunday(skip)
+  let switches=0,others=0
+  for(let j=skip%7;j+42<changes.length;j+=7){
+   const [x,y]=j===skip?[fixed,replay]:omitSunday(j)
+   const switched=x*y<0
+   if(j!==skip){others++;if(switched)switches++}
+   const item=document.createElement('li')
+   item.textContent=data.dates[j+42]+' · '+deltaText(x)+' → '+deltaText(y)+(switched?' · switches':'')
+   $('otherDates').append(item)
+  }
+  $('otherCount').textContent=switches+' of '+others+' other Sundays show a switch in the preferred roster.'
   $('sundayNet').textContent=staff+' staff · '+width+'h handoffs. Original schedules: '+deltaText(fixed)+'. Rebuilt: '+deltaText(replay)+'.'+(fixed*replay<0?' The preferred roster switches.':'')
  }
  const csv=[csvHeader]
