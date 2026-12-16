@@ -35,7 +35,15 @@
 #pilot .scores>div{padding:14px;background:#f2f6f4;border-radius:10px}
 #pilot .scores strong{display:block;font-size:22px}
 #pilot{margin-bottom:16px}#moveDay{font-weight:bold;color:#124f49}
-#fallback .scores{display:flex;flex-wrap:wrap;gap:10px}#fallback .scores>div{flex:1 1 160px;padding:12px;background:#edf5f2;border-radius:8px;color:#254940}#fallback strong{display:block;font-size:1.25rem;color:#005443}#fallback button{margin:4px 0}</style>
+#fallback .scores{display:flex;flex-wrap:wrap;gap:10px}#fallback .scores>div{flex:1 1 160px;padding:12px;background:#edf5f2;border-radius:8px;color:#254940}#fallback strong{display:block;font-size:1.25rem;color:#005443}#fallback button{margin:4px 0}#budgetDay{margin:12px 0;padding:12px;background:#f2f6f4;border-radius:12px}
+#budgetDay summary{cursor:pointer;color:#124f49;font-weight:650}
+#budgetDay table{width:100%;text-align:right;font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#budgetDay td,#budgetDay th{padding:7px 3px;border-bottom:1px solid #ccdcd6}
+#budgetDay tr.current{background:#d5eae4;font-weight:bold}
+#budgetDay th:first-child{text-align:left}
+#budgetDay p{font-size:14px;line-height:1.5;margin:8px 0}
+@media(max-width:450px){#budgetDay{padding:8px}#budgetDay table{font-size:12px}#budgetDay td,#budgetDay th{padding:7px 1px}}
+</style>
 <main>
 <header><b><i>▂▅▇</i> QueueCast</b><small>311 SERVICE PLANNING　 /　 OFFLINE LAB</small></header>
 <h1>Same staff. Different coverage.</h1>
@@ -47,6 +55,10 @@
 <div id="strip"></div><div class="line"><small id="first"></small><small id="scale"></small><small id="last"></small></div>
 <div class="line" id="day"><label>Inspect <select id="date"></select></label><button id="worst">Largest increase</button><button id="best">Largest decrease</button></div>
 <div id="shifts"></div><p id="daily" aria-live="polite"></p>
+<details id="budgetDay"><summary id="budgetTitle"></summary>
+<p>Excess requests at 12 requests per person per hour. Each row compares two rosters with the same staff. The highlighted row follows Daily staff.</p>
+<table aria-labelledby="budgetTitle"><thead><tr><th scope="col">Staff</th><th scope="col">Median</th><th scope="col">Scenario</th><th scope="col">Change</th></tr></thead><tbody id="budgetRows"></tbody></table>
+<p id="sign" aria-live="polite"></p></details>
 <div id="bridge"><b>What if unfinished requests can wait?</b>
 <p id="case"></p><a id="toQueue" href="handoff.html">Replay this day with a queue →</a></div>
 <details id="fallback" hidden>
@@ -249,6 +261,17 @@ function inspect(i){
  const pair=(x,y)=>fmt(x)+' → '+fmt(y)
  $('shifts').innerHTML=effects.map((n,k)=>'<div><small>'+hour(4*k)+'</small><b>'+pair(a[k],b[k])+'</b><span class="effect '+(n>0?'more':n<0?'less':'')+'">'+diff(n)+'</span></div>').join('')
  $('daily').textContent='Staff and change in excess by shift, median → scenario. Excess on '+r.date+': '+pair(r.forecast.loss,r.scenarioLoss)+' requests.'
+ $('budgetTitle').textContent='Compare staffing on '+r.date
+ const past=scenarios(data,idx),forecast=predict(data,idx).forecast
+ const diffs=data.budgets.map(n=>{
+  const baseline=sum(excess(volume,allocate(forecast,n,12),12))
+  const proposed=sum(excess(volume,decide(past,n,12),12))
+  return {n,baseline,proposed,gap:proposed-baseline}
+ })
+ $('budgetRows').innerHTML=diffs.map(v=>'<tr'+(v.n===staff?' class="current" aria-current="true"':'')+'><th scope="row">'+v.n+'</th><td>'+fmt(v.baseline)+'</td><td>'+fmt(v.proposed)+'</td><td>'+diff(v.gap)+'</td></tr>').join('')
+ $('sign').textContent=diffs.some(v=>v.gap>0)&&diffs.some(v=>v.gap<0)?
+  'The comparison flips. The scenario beats the median at one staffing level and loses at another. Compare within each row.':
+  'Changing Daily staff keeps this date. Select Largest increase to find the worst day for that staffing level.'
  $('case').textContent=data.name+' · '+r.date+' · '+staff+' staff. Start with hourly transfers at 12 requests per person per hour, then try midnight.'
  $('toQueue').href=linkCase('handoff.html',data,staff,r.date)
  const added=sum(effects.filter(x=>x>0)),avoided=-sum(effects.filter(x=>x<0))
@@ -315,7 +338,7 @@ function repeatedHour(medianLoss,scenarioLoss){
  $('single').onclick=()=>{slide.value=n;update()}
  $('even').onclick()
 }
-function render(){
+function render(selected=null){
  staff=Number($('staff').value)
  const stats=evaluate(data,42,staff,12)
  rows=stats.rows
@@ -350,7 +373,7 @@ function render(){
   $('date').add(new Option(r.date,i))
  })
  const worst=delta.indexOf(Math.min(...delta)),best=delta.indexOf(Math.max(...delta))
- $('worst').onclick=()=>inspect(worst);$('best').onclick=()=>inspect(best);inspect(worst)
+ $('worst').onclick=()=>inspect(worst);$('best').onclick=()=>inspect(best);inspect(selected===null?worst:selected)
 }
 function choose(idx=1){
  data=samples[+$('city').value]
@@ -358,7 +381,7 @@ function choose(idx=1){
  $('staff').selectedIndex=idx;render()
 }
 samples.forEach((s,i)=>$('city').add(new Option(s.name,i)))
-$('city').onchange=()=>choose();$('staff').onchange=render
+$('city').onchange=()=>choose();$('staff').onchange=()=>render(Number($('date').value))
 $('counter').onclick=()=>{$('city').value=3;choose(0)}
 $('date').onchange=()=>inspect(+$('date').value);
 function linkedCase(){
