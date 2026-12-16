@@ -24,6 +24,9 @@ small{color:#536762}p{margin:9px 0}
 #alerts button[hidden]{display:none}
 #alerts button{white-space:normal}
 
+#speeds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(154px,100%),1fr));gap:8px}
+#speeds button{text-align:left}
+#sensitivity{margin:16px 0;padding:12px;background:#edf7f3;border-radius:10px}
 </style>
 <a href="./index.html">← QueueCast · Hourly comparison</a>
 <h1>When does the queue reset?</h1>
@@ -33,6 +36,12 @@ small{color:#536762}p{margin:9px 0}
 <h2>Scenario roster vs. median roster</h2>
 <p>Each card shows the difference in handoffs over 92 days. Select a handoff schedule to inspect its arithmetic.</p>
 <div id="grid"></div>
+<div id="sensitivity">
+<b>What if the same team works at a different pace?</b>
+<p id="pace"></p>
+<div id="speeds" role="group" aria-label="Requests per person per hour"></div>
+<small>Rosters are planned at 12 requests per person per hour. Change simulated throughput only. All panels update together.</small>
+</div>
 <div id="summary" role="status"></div>
 <div class="scroll" tabindex="0" aria-label="Quarter totals"><table><thead><tr><th>Roster</th><th>Arrivals</th><th>Served here</th><th>Handed off</th><th>Peak pending*</th></tr></thead><tbody id="totals"></tbody></table></div>
 <small>*Largest queue at the end of an hour before any handoff. It is a count of requests, not a waiting time.</small>
@@ -62,7 +71,7 @@ small{color:#536762}p{margin:9px 0}
 </details>
 </section>
 <h2>How to interpret the comparison</h2>
-<p>Start empty. Each person covers 12 requests per hour in one four-hour shift. Unused capacity expires. At each boundary the entire residual leaves this model once. For a quarter-end handoff, unfinished requests accumulate across days until the last hour. All schedules end with an empty queue.</p>
+<p>Start empty. Each person covers the selected number of requests per hour in one four-hour shift. Unused capacity expires. At each boundary the entire residual leaves this model once. For a quarter-end handoff, unfinished requests accumulate across days until the last hour. All schedules end with an empty queue.</p>
 <p>Use the same six prior matching weekdays as the original lab. Neither roster is retrained for carryover. Time bins follow the source data's 24 local hour labels, including clock-change days. The receiving team is hypothetical. These are simulated handoffs, not measured staffing outcomes or a forecast of resolution times.</p>
 <p><a href="https://data.cityofnewyork.us/d/erm2-nwe9">NYC Open Data</a> · <a href="https://data.cityofchicago.org/d/v6vf-nfxy">Chicago Data Portal</a> · Built with OpenAI Codex.</p>
 <script>
@@ -192,7 +201,13 @@ const samples=[{"name":"New York \u00b7 2025 Q4","dates":["2025-08-20","2025-08-
 const get=id=>document.getElementById(id),num=v=>v.toLocaleString('en-US');
 const horizons=[1,4,24,2208],names=['Hourly','Every 4 hours','At midnight','Quarter end'];
 const cards=get('grid');
-let results,choice=2;
+let results,choice=2,speed=12,bySpeed;
+const rates=[11,12,13];
+rates.forEach(rate=>{
+ const btn=document.createElement('button');
+ btn.onclick=()=>{speed=rate;paint()};
+ get('speeds').append(btn);
+});
 function simulate(inputs,width){
  let pending=0,peak=0,served=0,out=0,incoming=0;
  const rows=inputs.map(([arrivals,capacity],i)=>{
@@ -221,7 +236,10 @@ function compute(){
   const plans=[allocate(predict(d,i).forecast,n,12),decide(scenarios(d,i),n,12)];
   plans.forEach((plan,j)=>d.values[i].forEach((y,h)=>inputs[j].push([y,12*plan[Math.floor(h/4)]])));
  }
- results=horizons.map(width=>inputs.map(x=>simulate(x,width)));
+ bySpeed=rates.map(rate=>{
+  const scaled=inputs.map(plan=>plan.map(([y,c])=>[y,c/12*rate]));
+  return horizons.map(width=>scaled.map(x=>simulate(x,width)));
+ });
  paint();
 }
 function comparison(delta){return delta===0?'Same count':num(Math.abs(delta))+(delta>0?' fewer':' more')}
@@ -268,6 +286,13 @@ function alerts(m,s){
  }
 }
 function paint(){
+ results=bySpeed[rates.indexOf(speed)];
+ get('pace').textContent=names[choice]+' · Scenario handoffs compared with Median at each pace';
+ rates.forEach((rate,k)=>{
+  const btn=get('speeds').children[k],[m,s]=bySpeed[k][choice];
+  btn.innerHTML=rate+' per hour'+(rate===12?' · base':'')+'<strong>'+comparison(m.out-s.out)+'</strong>';
+  btn.setAttribute('aria-pressed',String(rate===speed));
+ });
  results.forEach(([m,s],i)=>{
   const b=cards.children[i];
   b.innerHTML=names[i]+'<strong>'+comparison(m.out-s.out)+'</strong>';
@@ -275,14 +300,14 @@ function paint(){
  });
  const [m,s]=results[choice];
  burden(m,s);alerts(m,s);
- get('summary').innerHTML='<p>'+names[choice]+' · '+(m.out===s.out?'Both rosters hand off the same number.':'The scenario roster hands off '+comparison(m.out-s.out)+' requests.')+'</p>';
+ get('summary').innerHTML='<p>'+speed+' per person per hour · '+names[choice]+' · '+(m.out===s.out?'Both rosters hand off the same number.':'The scenario roster hands off '+comparison(m.out-s.out)+' requests.')+'</p>';
  get('totals').innerHTML=[m,s].map((r,j)=>'<tr><th>'+(j?'Scenario':'Median')+'</th>'+[r.incoming,r.served,r.out,r.peak].map(v=>'<td>'+num(v)+'</td>').join('')+'</tr>').join('');
  inspect();
 }
 function inspect(){
  const start=24*Number(get('day').value),h=+get('hour').value;
  const [med,scenario]=results[choice].map(r=>r.rows[start+h][5]);
- get('where').textContent=get('day').selectedOptions[0].text+' · '+h+':00 bin · Closing backlog after any handoff · Median '+num(med)+' · Scenario '+num(scenario)+' · '+comparison(med-scenario);
+ get('where').textContent=get('day').selectedOptions[0].text+' · '+speed+' per person per hour'+' · '+h+':00 bin · Closing backlog after any handoff · Median '+num(med)+' · Scenario '+num(scenario)+' · '+comparison(med-scenario);
  const [a,b]=results[choice].map(t=>t.rows[start+h][4]);
  const limit=Number(get('limit').value);
  const mark=x=>num(x)+(x>limit?' (flagged)':' (within threshold)');
@@ -300,7 +325,7 @@ get('people').onchange=compute;
 for(const id of ['hour','day','plan'])get(id).onchange=inspect;
 get('limit').replaceChildren(...[0,50,100,200,250,500,1000,5000,10000].map(n=>new Option(num(n),n)));
 get('limit').onchange=paint;
-get('example').onclick=()=>{get('reset').click();choice=0;paint()};
-get('reset').onclick=()=>{get('limit').value=100;choice=2;get('city').value=0;get('plan').value=1;get('hour').value=23;setup()};
+get('example').onclick=()=>{speed=12;get('reset').click();choice=0;paint()};
+get('reset').onclick=()=>{speed=12;get('limit').value=100;choice=2;get('city').value=0;get('plan').value=1;get('hour').value=23;setup()};
 get('reset').click();
 </script></html>
