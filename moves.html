@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QueueCast · Is a shift change worth it?</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 16px;max-width:850px;color:#102f36;background:#f5f5ee;font:16px/1.5 system-ui}
+a{color:#006457}header,.tools,.scale{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-weight:700;border-bottom:1px solid #c1ccc4;padding-bottom:14px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:24px 0 8px;letter-spacing:-.04em}
+p{margin:8px 0 16px}label{font-weight:650;display:block}select,button{font:inherit;background:white;border-radius:6px;padding:8px;color:inherit;border:1px solid #859b9a}
+select{display:block;width:100%;margin-top:4px}.tools label{flex:auto;min-width:0}button{cursor:pointer;min-width:44px}
+section{background:#113942;color:white;padding:18px;margin:20px 0 12px;border-radius:12px}output{font-size:24px;color:#affece}
+input{width:100%;accent-color:#82eec6;margin:10px 0 14px}button[aria-pressed=true]{background:#affece}
+h2{font-size:24px;margin:0}section p{margin-bottom:0;color:#ddeded}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 4px;border-bottom:1px solid #ccdad2}th:first-child{text-align:left}
+.best{background:#cff3df}small,details{font-size:14px}summary{cursor:pointer;font-weight:700}details{margin-top:18px}
+@media(max-width:540px){table{font-size:13px}th,td{padding:8px 2px}section{padding:14px}.tools{display:block}select{margin-bottom:10px}}
+</style>
+<header>QueueCast / 311 replay <a href="index.html#pilot">Open staffing lab ↗</a></header>
+<h1>Is a shift change worth it?</h1>
+<p>Use a quarter of public 311 arrivals to compare three simulated rosters. Each shift change means one reassigned worker on one day.</p>
+<div class="tools"><label>City, quarter and daily staff<select id="sample"></select></label>
+<label>Send unfinished work onward<select id="period"><option value="1">Every hour</option><option value="4">Every four hours</option><option value="24">At midnight</option></select></label></div>
+<section>
+<label for="weight">Transfers you want to avoid per shift change · <output id="value">5</output></label>
+<input id="weight" type="range" min="0" max="12" step="0.1" value="5">
+<div class="scale"><span>Try a threshold</span><div><button>0</button> <button>5</button> <button>10</button></div></div>
+<hr style="border:0;border-top:1px solid #557779;margin:16px 0">
+<div aria-live="polite"><h2 id="winner"></h2><p id="why"></p></div>
+</section>
+<table><thead><tr><th>Roster</th><th>Transfers</th><th>Saved</th><th>Moves</th><th>Score</th></tr></thead><tbody></tbody></table>
+<p><b>Score</b> = transfers saved versus median − moves × your threshold. Highest score wins. A tie is shown as a tie. This preference is hypothetical. No cost or time savings were measured.</p>
+<details><summary>Why try 0, 5 and 10?</summary>
+<p>In New York Q4 2025 with 210 staff and hourly handoffs, full saves 801 more transfers than pilot but needs 195 more moves. That is 4.11 extra transfers avoided per extra move. At 5, pilot scores higher. At 10, neither change earns its keep.</p>
+<p>These are comparisons of three fixed plans over 92 days. A different threshold does not retrain them. Each shift lasts four hours, with 12 requests per worker per hour. Pilot moves at most one worker each day. Moves are the minimum shift changes to reach each day's counts from median. Worker identities, breaks and waiting times are unknown.</p>
+<p>Run <code>python3 -B moves.py</code> and <code>node verify-moves.mjs</code> in the extracted repository. <a href="https://github.com/estona815/queuecast#readme">Data and methods</a>. OpenAI Codex generated the code and comparison.</p></details>
+<script id="data" type="application/json">
+[{"name":"New York · 2025 Q4","staff":180,"moves":[0,92,348],"totals":{"1":[205031,204582,204976],"4":[200140,199873,200143],"24":[186825,186875,186997]}},{"name":"New York · 2025 Q4","staff":210,"moves":[0,90,285],"totals":{"1":[119379,118536,117735],"4":[108377,107542,106523],"24":[85096,85083,85548]}},{"name":"New York · 2025 Q4","staff":240,"moves":[0,92,370],"totals":{"1":[63295,62747,62008],"4":[53228,52546,51257],"24":[36904,36499,34730]}},{"name":"New York · 2026 Q3","staff":180,"moves":[0,92,347],"totals":{"1":[215123,214652,214455],"4":[210741,210479,210389],"24":[201323,201357,201404]}},{"name":"New York · 2026 Q3","staff":210,"moves":[0,90,254],"totals":{"1":[119051,118624,118663],"4":[105646,104623,104436],"24":[81202,81082,81068]}},{"name":"New York · 2026 Q3","staff":240,"moves":[0,90,273],"totals":{"1":[57658,57366,57232],"4":[42548,42177,42146],"24":[20210,19812,19093]}},{"name":"Chicago · 2025 Q3","staff":50,"moves":[0,90,327],"totals":{"1":[332137,331879,331758],"4":[331666,331608,331528],"24":[331513,331513,331501]}},{"name":"Chicago · 2025 Q3","staff":60,"moves":[0,89,355],"totals":{"1":[288974,288701,288685],"4":[287969,287853,288110],"24":[287353,287353,287341]}},{"name":"Chicago · 2025 Q3","staff":70,"moves":[0,91,362],"totals":{"1":[247323,246917,246819],"4":[245926,245657,245462],"24":[243220,243220,243268]}},{"name":"New York · 2025 Q3","staff":180,"moves":[0,91,239],"totals":{"1":[150372,150058,150438],"4":[142915,142639,142436],"24":[128951,128999,128963]}},{"name":"New York · 2025 Q3","staff":210,"moves":[0,90,223],"totals":{"1":[72464,72166,72006],"4":[55096,54686,54490],"24":[27899,27762,27320]}},{"name":"New York · 2025 Q3","staff":240,"moves":[0,92,400],"totals":{"1":[30768,29980,28927],"4":[21496,20690,19153],"24":[7190,6724,4986]}}]
+</script>
+<script>
+const el=id=>document.getElementById(id), data=JSON.parse(el('data').textContent);
+const names=['Median','Pilot','Full'], fmt=x=>x.toLocaleString('en-US');
+data.forEach((s,i)=>el('sample').add(new Option(s.name+' · '+s.staff,i)));
+el('sample').value='1';
+function draw(){
+ const s=data[el('sample').value], t=s.totals[el('period').value];
+ const w=Math.round(10*Number(el('weight').value));
+ const savings=t.map(x=>t[0]-x), scores=savings.map((x,i)=>10*x-w*s.moves[i]);
+ const best=Math.max(...scores), winners=names.filter((_,i)=>scores[i]===best);
+ el('value').textContent=w/10;
+ el('winner').textContent=(winners.length>1?'Tie · ':'Highest score · ')+winners.join(' and ');
+ const i=scores.indexOf(best);
+ el('why').textContent=winners.length>1?'The highlighted options have equal scores.':i===0?
+ 'Neither change saves enough transfers at this threshold.':
+ fmt(savings[i])+' saved − '+fmt(s.moves[i])+' moves × '+w/10+' = '+fmt(best/10)+' points.';
+ const body=document.querySelector('tbody');body.replaceChildren();
+ names.forEach((n,i)=>{
+  const row=body.insertRow();if(scores[i]===best)row.className='best';
+  const h=document.createElement('th');h.scope='row';h.textContent=n;row.append(h);
+  for(const x of [t[i],savings[i],s.moves[i],scores[i]/10])row.insertCell().textContent=fmt(x);
+ });
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Number(b.textContent)===w/10));
+}
+document.querySelectorAll('select,input').forEach(e=>e.oninput=draw);
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{el('weight').value=b.textContent;draw()});
+draw();
+</script></html>
