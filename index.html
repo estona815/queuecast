@@ -93,6 +93,8 @@
 <div id="speedGrid" class="scores"></div>
 <p id="speedWhy"></p>
 <button id="speedCSV" type="button">Download daily comparison (CSV)</button>
+<button id="allCSV" type="button">Download all 36 comparisons (CSV)</button>
+<p>Daily comparison exports the selected settings. The full file covers four datasets, three staff levels per dataset and three handoff intervals. Each includes 92 days at three service rates, for 9,936 rows in total.</p>
 <p>Each row compares the pilot with the median roster. Positive differences mean more transfers for the pilot. This check uses the handoff above and does not combine with absences.</p>
 </details>
 <details id="absence">
@@ -279,21 +281,48 @@ function handedOff(volume,plan,width,rate=12){
  })
  return total
 }
+const csvHeader='city,date,staff,handoff_hours,planned_rate,scenario_rate,median_transfers,pilot_transfers,pilot_minus_median'
+function saveCSV(csv,name){
+ const link=document.createElement('a')
+ const url=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}))
+ link.download=name
+ link.href=url;document.body.append(link);link.click();link.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+function transferRow(sample,n,width,rate,j,base,plan){
+ const arrivals=sample.values[j+42]
+ const m=handedOff(arrivals,base,width,rate),p=handedOff(arrivals,plan,width,rate)
+ return [sample.name.split(' · ')[0],sample.dates[j+42],n,width,12,rate,m,p,p-m]
+}
+$('allCSV').onclick=()=>{
+ const output=[csvHeader]
+ for(const sample of samples)for(const n of sample.budgets){
+  const days=sample.dates.slice(42).map((_,j)=>{
+   const base=allocate(predict(sample,j+42).forecast,n,12)
+   const {plan}=oneMove(scenarios(sample,j+42),base)
+   return {base,plan}
+  })
+  for(const width of [1,4,24])for(const rate of [11,12,13]){
+   days.forEach(({base,plan},j)=>output.push(transferRow(sample,n,width,rate,j,base,plan).join(',')))
+  }
+ }
+ saveCSV(output,'queuecast-all-36-comparisons.csv')
+}
 function showPilot(i){
  const width=Number($('pilotWindow').value)
  const counts=pilotDays.map((t,j)=>[t.base,t.plan,t.full].map(plan=>handedOff(data.values[j+42],plan,width)))
  const changes=counts.map(([base,limited])=>limited-base)
  const total=sum(changes)
  const deltaText=n=>n===0?'no change':fmt(Math.abs(n))+(n>0?' more':' fewer')
- const csv=['city,date,staff,handoff_hours,planned_rate,scenario_rate,median_transfers,pilot_transfers,pilot_minus_median']
+ const csv=[csvHeader]
  const grid=$('speedGrid')
  grid.replaceChildren()
  const variants=[11,12,13].map(rate=>{
   let a=0,b=0,worse=0
   pilotDays.forEach(({base,plan},j)=>{
-   const arrivals=data.values[j+42]
-   const m=handedOff(arrivals,base,width,rate),p=handedOff(arrivals,plan,width,rate)
-   csv.push([data.name.split(' · ')[0],data.dates[j+42],staff,width,12,rate,m,p,p-m].join(','))
+   const row=transferRow(data,staff,width,rate,j,base,plan)
+   const [m,p]=row.slice(6)
+   csv.push(row.join(','))
    a+=m;b+=p
    if(p>m)worse++
   })
@@ -309,13 +338,7 @@ function showPilot(i){
  $('speedResult').textContent=switches.length?'The preferred roster switches at '+switches.map(x=>x.rate).join(' and ')+' compared with 12.':variants.some(x=>!x.net)?'At least one scenario ties.':'The same roster leads at all three tested rates.'
  const high=variants[2],mid=variants[1]
  $('speedWhy').textContent='From 12 to 13 per hour, median transfers fall by '+fmt(mid.a-high.a)+' and pilot transfers fall by '+fmt(mid.b-high.b)+'. '+(mid.a-high.a===mid.b-high.b?'The gap stays the same.':(mid.a-high.a>mid.b-high.b?'The median roster':'The pilot')+' benefits more from the extra capacity.')
- $('speedCSV').onclick=()=>{
-  const link=document.createElement('a')
-  const url=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}))
-  link.download='queuecast-'+data.name.split(' · ')[0].replace(' ','-')+'-'+data.dates[42]+'-'+staff+'staff-'+width+'h.csv'
-  link.href=url;document.body.append(link);link.click();link.remove()
-  setTimeout(()=>URL.revokeObjectURL(url),60000)
- }
+ $('speedCSV').onclick=()=>saveCSV(csv,'queuecast-'+data.name.split(' · ')[0].replace(' ','-')+'-'+data.dates[42]+'-'+staff+'staff-'+width+'h.csv')
  function showAbsence(){
   const shift=Number($('absentShift').value)
   const totals=['base','plan'].map(key=>sum(pilotDays.map((day,j)=>{
